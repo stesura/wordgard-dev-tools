@@ -57,7 +57,7 @@ const childOf = (value: unknown, key: string): unknown =>
  * `$wg` and `$tr` in the page's console: the editor a panel shows, the transaction it opened.
  * `tr` left out keeps the transaction while the editor stays the same.
  */
-export type ConsoleGlobals = { set: (wg: Wordgard | null, tr?: unknown) => void };
+type ConsoleGlobals = { set: (wg: Wordgard | null, tr?: unknown) => void };
 
 const createConsoleGlobals = (): ConsoleGlobals => {
   let editor: Wordgard | null = null;

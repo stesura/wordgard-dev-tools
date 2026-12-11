@@ -1,4 +1,8 @@
 {
   // shadcn's copied components keep every part, used or not.
   "ignoreExports": [{ "file": "packages/panel/src/components/ui/**", "exports": ["*"] }],
+  // Its icons are copied into packages/panel/src/icons; kept for the third-party licences.
+  "ignoreDependencies": ["heroicons"],
+  // As in tsconfig's customConditions: workspace packages resolve to their source.
+  "resolve": { "conditions": ["source"] },
 }
