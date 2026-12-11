@@ -12,7 +12,16 @@
     "maxCyclomatic": 30,
     // Measured CRAP scores: `npm run coverage` writes it.
     "coverage": "coverage/coverage-final.json",
-    // Tests and configs: no tests of their own, so every branch counts as untested.
-    "ignore": ["**/test/**", "**/e2e/**", "**/__tests__/**", "**/*.config.ts"],
+    // Tests, configs, build scripts, lint rules and the demo: outside the coverage run, so every
+    // branch counts as untested.
+    "ignore": [
+      "**/test/**",
+      "**/e2e/**",
+      "**/__tests__/**",
+      "**/*.config.ts",
+      "scripts/**",
+      "eslint/**",
+      "demo/**",
+    ],
   },
 }
