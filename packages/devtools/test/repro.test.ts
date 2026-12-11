@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "vitest";
 import { commands } from "vitest/browser";
 import { Leaf, Node, Plot } from "wordgard/doc";
-import { Wordgard } from "wordgard/editor";
+import type { Wordgard } from "wordgard/editor";
 import { horizontalRule } from "wordgard/schema";
 import { GardSelection, GardState, Transaction } from "wordgard/state";
 import { CellSelection, tables } from "wordgard/table";

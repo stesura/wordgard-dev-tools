@@ -54,7 +54,10 @@ export const DecorationBadge = ({
     </Tip>
   ) : null;
 
-/** A widget where it sits: between nodes, or in a text leaf at its offset. Its tooltip as the badge's. */
+/**
+ * A widget where it sits: between nodes, or in a text leaf at its offset. Its tooltip as the
+ * badge's.
+ */
 export const WidgetChip = ({ item, index }: { item: DecorationInfo; index: DecorationIndex }) => {
   const param = item.details.find(([label]) => label == "param")?.[1];
   return (
@@ -72,7 +75,9 @@ export const WidgetChip = ({ item, index }: { item: DecorationInfo; index: Decor
   );
 };
 
-/** The Decorations pane's body: each decoration on the node, with what it adds; logged or copied. */
+/**
+ * The Decorations pane's body: each decoration on the node, with what it adds; logged or copied.
+ */
 export const DecorationList = ({
   title,
   items,

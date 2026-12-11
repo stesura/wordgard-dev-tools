@@ -56,7 +56,9 @@ export const walkSet = (
   return { items, total, exact: true };
 };
 
-/** Same entries, in the same places, by value identity. Null when either has more than the limit. */
+/**
+ * Same entries, in the same places, by value identity. Null when either has more than the limit.
+ */
 const sameItems = (a: TypedSet, b: TypedSet): boolean | null => {
   const left = walkSet(a, COMPARE_LIMIT, COMPARE_LIMIT);
   const right = walkSet(b, COMPARE_LIMIT, COMPARE_LIMIT);

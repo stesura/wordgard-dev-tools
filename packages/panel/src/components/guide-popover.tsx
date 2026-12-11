@@ -29,7 +29,8 @@ const Text = ({ text }: { text: string }) =>
     const link = LINK.exec(part);
     if (link) {
       return (
-        // Dotted underline, as the panel's other links: a linked `code` term would read as plain code.
+        // Dotted underline, as the panel's other links: a linked `code` term would read as plain
+        // code.
         <a
           key={i}
           href={link[2]}
@@ -62,9 +63,9 @@ const List = ({ items }: { items: string[] }) =>
   );
 
 /**
- * A guide: what something shows, Wordgard's notes on it, tips for the panel, links to Wordgard's reference. Opens on click, or on hover.
- * `dim`: faint until pointed at, focused or open, so the guides inside a tab don't compete with its
- * content (the tab bar's own stays as is).
+ * A guide: what something shows, Wordgard's notes on it, tips for the panel, links to Wordgard's
+ * reference. Opens on click, or on hover. `dim`: faint until pointed at, focused or open, so the
+ * guides inside a tab don't compete with its content (the tab bar's own stays as is).
  */
 export const GuidePopover = ({
   guide,

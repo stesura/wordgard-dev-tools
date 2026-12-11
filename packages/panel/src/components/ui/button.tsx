@@ -10,7 +10,8 @@ const buttonVariants = cva(
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
-        // Tints of the foreground, not bg-muted/bg-secondary: the toolbars are bg-muted, so those were invisible on them.
+        // Tints of the foreground, not bg-muted/bg-secondary: the toolbars are bg-muted, so those
+        // were invisible on them.
         secondary:
           "bg-foreground/12 text-foreground hover:bg-foreground/16 aria-expanded:bg-foreground/16",
         ghost:

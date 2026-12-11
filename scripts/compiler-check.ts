@@ -1,7 +1,7 @@
-// Fails unless every build of the panel went through the React Compiler (scripts/react-compiler.ts):
-// its package's dist, the extension and the demo. Run after `npm run build`.
-// Compiled components check their memo cache against `Symbol.for("react.memo_cache_sentinel")`;
-// React itself only declares the symbol.
+// Fails unless every build of the panel went through the React Compiler
+// (scripts/react-compiler.ts): its package's dist, the extension and the demo. Run after `npm run
+// build`. Compiled components check their memo cache against
+// `Symbol.for("react.memo_cache_sentinel")`; React itself only declares the symbol.
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 

@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
 declare module "react" {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- merges into React's CSSProperties
   interface CSSProperties {
     /** A node or mark type's hue, for its colours. */
     "--hue"?: number;

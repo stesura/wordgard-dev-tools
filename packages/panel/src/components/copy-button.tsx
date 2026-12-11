@@ -3,7 +3,8 @@ import { ClipboardDocumentIcon } from "#icons";
 import type { AnimationEvent } from "react";
 import { copy } from "#lib/clipboard.ts";
 
-// Set straight on the element, not through state: re-setting it restarts the animation on a repeat click.
+// Set straight on the element, not through state: re-setting it restarts the animation on a repeat
+// click.
 const flash = (button: HTMLElement) => {
   button.removeAttribute("data-copied");
   void button.offsetWidth;

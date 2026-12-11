@@ -41,7 +41,9 @@ export const inPageTransport = (): Transport => {
   };
 };
 
-/** Sends a request whose reply doesn't matter: a log, an outline, a scroll. A failure is dropped. */
+/**
+ * Sends a request whose reply doesn't matter: a log, an outline, a scroll. A failure is dropped.
+ */
 export const fire = <K extends RequestType>(transport: Transport, request: Request<K>) => {
   transport.send(request).catch(() => {});
 };

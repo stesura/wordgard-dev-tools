@@ -12,6 +12,8 @@ export type ShownStore = {
 /**
  * A tab loads only while it's shown: on showing, when `on` changed meanwhile (or never loaded), and
  * on each `on` change while shown. For a tab's ref callback; returns the cleanup.
+ *
+ * @remarks
  * - `onHide`: another tab was shown (the page's outline goes, say).
  * - `onReveal`: a reveal may be waiting for this tab (`store.takeReveal` and the like); called
  *   while shown, on mount and on each reveal.

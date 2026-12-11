@@ -30,7 +30,9 @@ import { LOG_DECORATIONS } from "../../guides/guides.ts";
 import { Timeline } from "./log-timeline.tsx";
 import { EntryPane } from "./entry-pane.tsx";
 
-/** The transaction log of one editor, with record/pause and per-update timing. Mounted per editor. */
+/**
+ * The transaction log of one editor, with record/pause and per-update timing. Mounted per editor.
+ */
 export const Log = ({ store, editorId }: { store: PanelStore; editorId: number }) => {
   const [source] = useState(() => createLogSource(store.transport, editorId));
   const view = useStore(source.state);

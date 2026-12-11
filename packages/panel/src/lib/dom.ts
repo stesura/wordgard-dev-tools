@@ -13,7 +13,10 @@ export const scrollInto = (container: HTMLElement, element: Element, inset = 0) 
   }
 };
 
-/** Scrolls a virtualized list's row to the middle, when it's out of view. After a frame: the rows opened to it render first. */
+/**
+ * Scrolls a virtualized list's row to the middle, when it's out of view. After a frame: the rows
+ * opened to it render first.
+ */
 export const centreRow = (scroller: HTMLElement | null, position: number, height: number) =>
   requestAnimationFrame(() => {
     if (!scroller || position < 0) return;

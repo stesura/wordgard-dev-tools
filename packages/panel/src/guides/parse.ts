@@ -1,7 +1,7 @@
 // A guide's markdown: `# Title`, one paragraph (the summary), an optional list (the notes: what it
 // shows, in Wordgard's terms), then an optional `## Tips` heading and list (how to use the panel:
 // clicks, right-clicks, toolbars). Inline, only `code`, **bold** and [links](url), which is all the
-// panel renders. Shared with `scripts/readme.ts`, so plain TypeScript with no imports: Node runs it.
+// panel renders. Shared with `scripts/readme.ts`: plain TypeScript, no imports, so Node runs it.
 export type Guide = {
   title: string;
   /** What it shows. */
@@ -17,7 +17,10 @@ const UNSUPPORTED = /__|<\/?[a-z][^>]*>|!\[/i;
 const BOLD = /\*\*[^*]+\*\*/g;
 const TIPS = "## Tips";
 
-/** Throws on anything else, naming `name`: a guide the panel can't show must fail the build's tests. */
+/**
+ * Throws on anything else, naming `name`: a guide the panel can't show must fail the build's
+ * tests.
+ */
 export const parseGuide = (text: string, name = "guide"): Guide => {
   const fail = (why: string) => {
     throw new Error(`${name}: ${why}`);
@@ -50,7 +53,7 @@ export const parseGuide = (text: string, name = "guide"): Guide => {
   }
   if (rest.length) return fail(`after the summary: a list of notes, then ${TIPS} and a list`);
   const all = [title, summary, ...notes, ...tips];
-  if (all.some((part) => UNSUPPORTED.test(part) || part.replace(BOLD, "").includes("**")))
+  if (all.some((part) => UNSUPPORTED.test(part) || part.replaceAll(BOLD, "").includes("**")))
     return fail("only `code`, **bold** and [links](url) are rendered");
-  return { title, summary: summary.split("\n").join(" "), notes, tips };
+  return { title, summary: summary.replaceAll("\n", " "), notes, tips };
 };

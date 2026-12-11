@@ -23,7 +23,10 @@ import { selectedText } from "#lib/selected-text.ts";
 import { ROW, Row } from "./state-row.tsx";
 import { type MenuTarget, StateMenu } from "./state-menu.tsx";
 
-/** The editor's state as plain JSON (`GardState.toJSON`), collapsible and virtualized. Mounted per editor. */
+/**
+ * The editor's state as plain JSON (`GardState.toJSON`), collapsible and virtualized. Mounted per
+ * editor.
+ */
 export const State = ({ store, editorId }: { store: PanelStore; editorId: number }) => {
   const [source] = useState(() => createStateSource(store.transport, editorId));
   const { value: json, error } = useStore(source.state);
@@ -182,8 +185,10 @@ export const State = ({ store, editorId }: { store: PanelStore; editorId: number
   // A match opens the objects holding it, takes focus and scrolls into view.
   const reveal = (id: string) => {
     const parts = id.split("/");
-    const ancestors = parts.slice(1).map((_, depth) => parts.slice(0, depth + 1).join("/"));
-    const next = new Set([...collapsed].filter((other) => !ancestors.includes(other)));
+    const ancestors = new Set(
+      parts.slice(1).map((_, depth) => parts.slice(0, depth + 1).join("/"))
+    );
+    const next = new Set([...collapsed].filter((other) => !ancestors.has(other)));
     setCollapsed(next);
     setFocused(id);
     centreRow(

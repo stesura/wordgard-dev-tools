@@ -14,7 +14,8 @@ it("shares one registry, and only its creator runs the agent", async () => {
   expect(second.wordgardDevtools).not.toBe(first.wordgardDevtools);
   expect(window.__WORDGARD_DEVTOOLS__).toBeUndefined();
 
-  // The second copy connects first, so it creates the registry and its agent, which announces itself.
+  // The second copy connects first, so it creates the registry and its agent, which announces
+  // itself.
   const announced = nextMessage("announce");
   const a = editor(second.wordgardDevtools({ name: "from second" }));
   expect(await announced).toMatchObject({ kind: "announce" });

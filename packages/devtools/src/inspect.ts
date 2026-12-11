@@ -142,7 +142,9 @@ export type Inspector = {
   pick: (on: boolean) => void;
   /** Scrolls the node into view: its editor's scroller and the page, without a transaction. */
   scrollIntoView: (entry: Entry, path: Path) => void;
-  /** Outlines a DOM node of an editor's view (the View tab): an element's box, a text's line boxes. */
+  /**
+   * Outlines a DOM node of an editor's view (the View tab): an element's box, a text's line boxes.
+   */
   outlineDOM: (target: Node, label: string) => void;
   /** Ends picking and hides the overlay (the panel went away). */
   stop: () => void;
@@ -151,8 +153,9 @@ export type Inspector = {
 export const createInspector = (registry: Registry, push: (message: Push) => void): Inspector => {
   // Outside every editor's contentDOM, the only part Wordgard's DOM observer watches.
   let overlay: HTMLElement | null = null;
-  // Who asked for the outline: a click on a node in the panel (`highlight`) or the pointer while picking.
-  // `measure` runs every frame while shown: the node moves with scrolling, edits and any layout change.
+  // Who asked for the outline: a click on a node in the panel (`highlight`) or the pointer while
+  // picking. `measure` runs every frame while shown: the node moves with scrolling, edits and any
+  // layout change.
   let shown: {
     measure: Measure;
     rects: DOMRect[];

@@ -19,7 +19,8 @@ export const createSelectionSource = (transport: Transport, id: number): Selecti
   const probed = atom<Probe | null>(null);
   // Replies to an older probe are dropped.
   let probes = 0;
-  // The position asked for last: a reload re-resolves it, not the one shown (its reply may be pending).
+  // The position asked for last: a reload re-resolves it, not the one shown (its reply may be
+  // pending).
   let wanted: number | null = null;
   const probe = async (pos: number | null) => {
     const at = ++probes;

@@ -601,8 +601,8 @@ it("explains spec and effective, for a node type or a mark type, and not for a g
 });
 
 it("flags a type an override changes: an amber switch and a note", async () => {
-  // A type of this file's (here, wordgard/types can be another copy than basicSchema's), and a group
-  // Wordgard names (one only an override mentions isn't seen).
+  // A type of this file's (here, wordgard/types can be another copy than basicSchema's), and a
+  // group Wordgard names (one only an override mentions isn't seen).
   wg = Wordgard.create({
     parent: document.body,
     doc: "<p>Hi</p>",

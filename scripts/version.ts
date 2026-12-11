@@ -1,8 +1,7 @@
-// Lockstep versions for the published packages: they're always released together, at one
-// version, and every workspace refers to them at exactly that version.
-//   node scripts/version.ts 0.2.0        set it everywhere and refresh the lockfile
-//   node scripts/version.ts --check [v0.2.0]   fail if they drift (or don't match the tag), or if
-//                                              CI doesn't test the oldest wordgard we accept
+// Lockstep versions: the published packages release together, and every workspace refers to them
+// at exactly that version.
+//   node scripts/version.ts 0.2.0              set it everywhere and refresh the lockfile
+//   node scripts/version.ts --check [v0.2.0]   fail on drift, a tag mismatch, an untested wordgard
 import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -58,7 +57,7 @@ const wordgardFloor = (): string[] => {
     /^(?:>=|~|\^)?\s*(\d+\.\d+\.\d+)/
   )?.[1];
   const tested = readFileSync(action, "utf8").match(
-    /^  wordgard:\n(?:    .*\n)*?    default: "?([^"\n]+)"?$/m
+    /^ {2}wordgard:\n(?: {4}.*\n)*? {4}default: "?([^"\n]+)"?$/m
   )?.[1];
   if (floor && floor == tested) return [];
   return [
@@ -88,7 +87,8 @@ const set = (version: string) => {
   // Edits the text, not a reserialised object, to keep each file's formatting.
   for (const dir of workspaces) {
     let text = readFileSync(file(dir), "utf8");
-    if (published.includes(dir)) text = text.replace(/^(  "version": )"[^"]*"/m, `$1"${version}"`);
+    if (published.includes(dir))
+      text = text.replace(/^( {2}"version": )"[^"]*"/m, `$1"${version}"`);
     for (const name of names)
       text = text.replaceAll(new RegExp(`("${name}": )"[^"]*"`, "g"), `$1"${version}"`);
     writeFileSync(file(dir), text);

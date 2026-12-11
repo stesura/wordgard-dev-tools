@@ -103,9 +103,9 @@ it("opens on the focused row from Shift+F10 or the ContextMenu key, under it", (
   const rect = row.getBoundingClientRect();
   expect(opened).toEqual([{ x: rect.left + 16, y: rect.bottom }]);
   press(row, "ContextMenu");
-  expect(opened.length).toBe(2);
+  expect(opened).toHaveLength(2);
   // F10 alone, or another key: not the menu's.
   press(row, "F10");
   press(row, "Enter");
-  expect(opened.length).toBe(2);
+  expect(opened).toHaveLength(2);
 });

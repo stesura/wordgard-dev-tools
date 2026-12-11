@@ -52,7 +52,8 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
   const [selection] = useState(() => atom<string | null>(null));
   const selected = useStore(selection);
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
-  // The key bindings' pane. Saved, shared by every editor's tab; read when the configuration changes.
+  // The key bindings' pane. Saved, shared by every editor's tab; read when the configuration
+  // changes.
   const [keysOpenAtom] = useState(() =>
     persistent(
       "wordgard-devtools:key-bindings",
@@ -64,7 +65,8 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
   const [keysButton, setKeysButton] = useState<HTMLButtonElement | null>(null);
   const [keymapSource] = useState(() => createKeymapSource(store.transport, editorId));
   const { value: keymap, error: keymapError } = useStore(keymapSource.state);
-  // "By facet": the facets, each with its values in Wordgard's order. Saved, shared by every editor.
+  // "By facet": the facets, each with its values in Wordgard's order. Saved, shared by every
+  // editor.
   const [byFacetAtom] = useState(() =>
     persistent(
       "wordgard-devtools:extensions-by-facet",

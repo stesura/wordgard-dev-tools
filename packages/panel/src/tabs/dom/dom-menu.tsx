@@ -19,7 +19,9 @@ import { copy } from "#lib/clipboard.ts";
 import type { MenuAnchor } from "#lib/menu-anchor.ts";
 import type { PanelStore } from "#stores/panel-store.ts";
 
-/** The document node a line's element draws, else its nearest ancestor's (a text node draws none). */
+/**
+ * The document node a line's element draws, else its nearest ancestor's (a text node draws none).
+ */
 const drawnBy = (root: ViewNode, id: string) => {
   let node: ViewNode | undefined = root;
   let found = root.node;

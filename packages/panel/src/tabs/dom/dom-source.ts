@@ -3,7 +3,10 @@ import { createResource, type ResourceSource } from "#stores/resource.ts";
 import { fire, type Transport } from "../../transport.ts";
 
 export type DomSource = ResourceSource<ViewInfo> & {
-  /** An action on a line's element in the page. The element may have changed since the last load: on failure it loads again. */
+  /**
+   * An action on a line's element in the page. The element may have changed since the last load:
+   * on failure it loads again.
+   */
   element: (path: Path, action: "outline" | "log" | "logHTML") => Promise<void>;
   /** Removes the outline an `element(…, "outline")` left in the page, if any. */
   hideOutline: () => void;

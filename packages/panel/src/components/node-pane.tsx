@@ -47,7 +47,9 @@ const partOf = (key: string): PaneLog | null =>
 
 type PaneTarget = { part: PaneLog | null; text: string };
 
-/** A row of the pane, with a context menu: log (live, in the page's console) and copy (as shown). */
+/**
+ * A row of the pane, with a context menu: log (live, in the page's console) and copy (as shown).
+ */
 const Part = ({ part, children }: { part: string; children: ReactNode }) => (
   <div data-part={part}>{children}</div>
 );

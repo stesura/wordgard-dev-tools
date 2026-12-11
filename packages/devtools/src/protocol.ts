@@ -148,7 +148,9 @@ export const SLOW_MS = 16;
 
 /** A transaction in the log, shallow. */
 export type LogRow = {
-  /** Counts up from the first transaction recorded on this editor; never reused, `clear` included. */
+  /**
+   * Counts up from the first transaction recorded on this editor; never reused, `clear` included.
+   */
   index: number;
   /** `Transaction.time`. */
   time: number;
@@ -158,11 +160,16 @@ export type LogRow = {
   docChanged: boolean;
   selectionSet: boolean;
   effects: number;
-  /** Its annotations' types, the time stamp included: Wordgard's own by name, others "annotation #n". */
+  /**
+   * Its annotations' types, the time stamp included: Wordgard's own by name, others "annotation
+   * #n".
+   */
   annotations: string[];
   /** The `dispatch` call that produced it, nested dispatches included. Null when untimed. */
   dispatchMs: number | null;
-  /** The flush that drew it, shared with the rest of that flush's transactions. Null until drawn. */
+  /**
+   * The flush that drew it, shared with the rest of that flush's transactions. Null until drawn.
+   */
   flushMs: number | null;
   /** Which flush: the rows sharing it share this number. */
   flush: number | null;
@@ -200,21 +207,31 @@ export type FlushSource = {
   match: "same" | "slot" | "added" | "removed";
   /** Null when it was added or removed, threw, or returned no set. */
   set: SetVerdict | null;
-  /** Where the editor redraws because of it (`set.changed`'s ranges), with the node holding each in the last state. */
+  /**
+   * Where the editor redraws because of it (`set.changed`'s ranges), with the node holding each in
+   * the last state.
+   */
   changed: { from: number; to: number; path: Path | null }[];
   /** A new set the editor can't tell from the old one mapped: rebuilt for nothing. */
   wasted: boolean;
-  /** Calling it on the last state, for a new set: measured when asked, not when the editor ran it. */
+  /**
+   * Calling it on the last state, for a new set: measured when asked, not when the editor ran it.
+   */
   ms: number | null;
   error: string | null;
 };
 
-/** What a flush did to the decoration sources: from its first row's start state to its last row's state. */
+/**
+ * What a flush did to the decoration sources: from its first row's start state to its last row's
+ * state.
+ */
 export type FlushDecorations = {
   flush: number;
   /** Its recorded rows. */
   rows: number[];
-  /** Something unrecorded came before its first row: the editor may have drawn another state last. */
+  /**
+   * Something unrecorded came before its first row: the editor may have drawn another state last.
+   */
   gapBefore: boolean;
   /** Why there are no verdicts (its transactions don't chain: one between them wasn't recorded). */
   error: string | null;
@@ -320,10 +337,16 @@ export type SchemaNodeType = {
   name: string;
   kind: "plot" | "leaf";
   inline: boolean;
-  /** Groups it matches (Wordgard's own by name, others numbered), besides the ones its kind implies. */
+  /**
+   * Groups it matches (Wordgard's own by name, others numbered), besides the ones its kind
+   * implies.
+   */
   groups: string[];
   roles: string[];
-  /** As the spec says it (`block: …`, `inline: …`; an override may change it, `holds` is what applies). Null for leaves. */
+  /**
+   * As the spec says it (`block: …`, `inline: …`; an override may change it, `holds` is what
+   * applies). Null for leaves.
+   */
   content: string | null;
   /** The node types it may hold (`schema.canContain`). */
   holds: string[];
@@ -344,7 +367,10 @@ export type SchemaNodeType = {
 
 export type SchemaMarkType = {
   name: string;
-  /** As the spec says it (an override may change it, `targets` is what applies), or null when it has none. */
+  /**
+   * As the spec says it (an override may change it, `targets` is what applies), or null when it
+   * has none.
+   */
   target: string | null;
   /** The node types it may go on (`schema.markAllowed`). */
   targets: string[];
@@ -365,7 +391,10 @@ export type SchemaGroup = {
   name: string;
   /** One of Wordgard's own groups, not the schema's. */
   builtIn: boolean;
-  /** Every type is in it or not by its kind or inline flag (Block, Inline, Leaf, Plot, All): types don't list it. */
+  /**
+   * Every type is in it or not by its kind or inline flag (Block, Inline, Leaf, Plot, All): types
+   * don't list it.
+   */
   implied: boolean;
   members: string[];
   /** Node types whose content spec names it. */
@@ -385,8 +414,9 @@ export type SchemaInfo = {
 
 /**
  * How a Wordgard point or range set changed from one state to the next. `same`: the same set,
- * nothing it holds moved; `moved`: the same set kept across a change that moved or removed what it holds (not mapped);
- * `updated`: a new set sharing values (by identity) with the old; `recreated`: sharing none.
+ * nothing it holds moved; `moved`: the same set kept across a change that moved or removed what it
+ * holds (not mapped); `updated`: a new set sharing values (by identity) with the old; `recreated`:
+ * sharing none.
  */
 export type SetVerdict = {
   kind: "point" | "range";
@@ -410,7 +440,9 @@ export type SetEntry = {
   to: number;
   side: number | null;
   value: string | null;
-  /** The node it falls in; null outside the document, or when its document isn't the current one. */
+  /**
+   * The node it falls in; null outside the document, or when its document isn't the current one.
+   */
   path: Path | null;
 };
 
@@ -432,7 +464,10 @@ export type FieldChange = {
 /** The value a change set; with what it added and dropped, for a set. */
 export type FieldChangeDetail = { value: unknown; set: SetChangeDetail | null };
 
-/** A decoration source: one of `Decoration.Point.source`'s or `Decoration.Range.source`'s functions. */
+/**
+ * A decoration source: one of `Decoration.Point.source`'s or `Decoration.Range.source`'s
+ * functions.
+ */
 export type DecorationSource = {
   /** Point sources first, then range sources. */
   index: number;
@@ -524,7 +559,10 @@ export type ExtensionNode = {
   field: number | null;
   /** A static decoration source's index, as the `decorations` request numbers sources. */
   source: number | null;
-  /** The first row providing a facet Wordgard exports or the app names: its resolved value is in `extension`. */
+  /**
+   * The first row providing a facet Wordgard exports or the app names: its resolved value is in
+   * `extension`.
+   */
   facet: string | null;
   /** A kept facet value's place among its facet's: `ExtensionsInfo.facets[facet].values[index]`. */
   order: { facet: number; index: number; of: number } | null;
@@ -684,7 +722,10 @@ export type Requests = {
   logEditor: { id: number };
   /** Logs the DOM element drawing a node, or its nearest ancestor's, in the page's console. */
   logNodeDOM: { id: number; path: Path };
-  /** Outlines (in the page) or logs (in the page's console: the node, or its outer HTML) a DOM node of `view`, by its child indices. */
+  /**
+   * Outlines (in the page) or logs (in the page's console: the node, or its outer HTML) a DOM node
+   * of `view`, by its child indices.
+   */
   viewElement: { id: number; path: readonly number[]; action: "outline" | "log" | "logHTML" };
   /** A DOM node of `view`'s outer HTML (a text node's text). */
   viewHTML: { id: number; path: readonly number[] };
@@ -720,12 +761,16 @@ export type Requests = {
   logField: { id: number; index: number; seq?: number; history?: boolean };
   /** Forgets the changes seen to a field, or to every field without `index`. */
   clearFieldHistory: { id: number; index?: number };
-  /** The fields whose name or value (its JSON, as `field` sends it) holds `query`, ignoring case. */
+  /**
+   * The fields whose name or value (its JSON, as `field` sends it) holds `query`, ignoring case.
+   */
   findFields: { id: number; query: string };
   /** Logs a node or mark type in the page's console, or with `json` its spec as the Schema tab shows
    * it; a group, its data. */
   logType: { id: number; kind: "node" | "mark" | "group"; name: string; json?: boolean };
-  /** Tracks the fields' changes while the panel shows them (the log's recording tracks them too). */
+  /**
+   * Tracks the fields' changes while the panel shows them (the log's recording tracks them too).
+   */
   watchFields: { id: number; on: boolean };
   /** Starts or pauses the log; `size` sets the ring buffer's (500 by default). */
   record: {
@@ -734,7 +779,10 @@ export type Requests = {
     size?: number;
     /** Records `select.pointer` transactions (a pointer selecting); true by default. */
     selectPointer?: boolean;
-    /** Records focus changes (`Wordgard.isFocusChange`: the editor gaining or losing focus); true by default. */
+    /**
+     * Records focus changes (`Wordgard.isFocusChange`: the editor gaining or losing focus); true
+     * by default.
+     */
     focusChanges?: boolean;
   };
   clear: { id: number };
@@ -744,14 +792,19 @@ export type Requests = {
    */
   log: { id: number; from: number; to: number; decorations?: boolean };
   entry: { id: number; index: number };
-  /** Logs a transaction in the log (by default), or one of its parts, live in the page's console. */
+  /**
+   * Logs a transaction in the log (by default), or one of its parts, live in the page's console.
+   */
   logEntry: { id: number; index: number; part?: EntryPart };
   /** Outlines the node in the page; `path: null` hides the outline (any `id`). */
   highlight: { id: number; path: Path | null };
   pick: { on: boolean };
   /** Scrolls the node into view in the page (its editor and the page around). */
   scrollIntoView: { id: number; path: Path };
-  /** Logs the node itself in the page's console, its `toJSON()` with `json`, or with `part` one of its values. */
+  /**
+   * Logs the node itself in the page's console, its `toJSON()` with `json`, or with `part` one of
+   * its values.
+   */
   logNode: { id: number; path: Path; json?: boolean; part?: NodePart };
   /** Logs a value of `stateJSON` in the page's console, by its keys: the live state, selection or
    * named field where it is one of those (unless `json`), its JSON otherwise. */

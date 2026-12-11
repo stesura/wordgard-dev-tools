@@ -2,7 +2,10 @@ import { cn } from "cn";
 import { hue, markColour, type ColourKind } from "#lib/colours.ts";
 import { Tip } from "./tip.tsx";
 
-/** A 24px high target (WCAG 2.5.8) from a pseudo-element, the element's height unchanged; 24px wide at least. */
+/**
+ * A 24px high target (WCAG 2.5.8) from a pseudo-element, the element's height unchanged; 24px wide
+ * at least.
+ */
 const TARGET_24 =
   "relative min-w-6 before:absolute before:inset-x-0 before:-inset-y-1 before:content-['']";
 

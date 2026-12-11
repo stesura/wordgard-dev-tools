@@ -231,7 +231,10 @@ export const ExtensionPane = ({
   );
 };
 
-/** A facet value among its facet's, in the order Wordgard gives them; the others link to their rows. */
+/**
+ * A facet value among its facet's, in the order Wordgard gives them; the others link to their
+ * rows.
+ */
 const Order = ({
   facet,
   index,

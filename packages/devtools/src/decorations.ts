@@ -88,7 +88,7 @@ const kindOf = (value: unknown): DecorationKind => {
   return classesOf().get(value.constructor) ?? "decoration";
 };
 
-const escape = (text: string) => text.replace(/[<&"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+const escape = (text: string) => text.replaceAll(/[<&"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
 /** Pairs from Wordgard's flat attribute list (`[name, value, …]`). */
 const pairs = (attrs: unknown): [string, string][] => {
@@ -194,7 +194,8 @@ const nodeStartingAt = (at: Pos): Path | null =>
 /**
  * The nodes a range decoration applies to, that its scope and query admit: those starting in it,
  * and the text leaves it overlaps (Wordgard splits a text at a range's ends and decorates the part
- * inside), with the part of each it decorates. Capped at `PATHS` nodes: `capped` says more were left.
+ * inside), with the part of each it decorates. Capped at `PATHS` nodes: `capped` says more were
+ * left.
  */
 const rangeNodes = (state: GardState, value: object, from: number, to: number) => {
   const scope = "scope" in value && typeof value.scope == "number" ? value.scope : 1;
@@ -339,7 +340,9 @@ export const sourceLabel = (source: Source, index: number) => {
   return `Decoration.${source.kind == "point" ? "Point" : "Range"}.source #${index + 1}${name ? ` (${name})` : ""}`;
 };
 
-/** Logs a source's function, or one of its decorations (walked again: the state may have moved on). */
+/**
+ * Logs a source's function, or one of its decorations (walked again: the state may have moved on).
+ */
 export const logDecoration = (state: GardState, source: number, index?: number) => {
   const found = sourcesOf(state)[source];
   if (!found) throw new Error(`No decoration source ${source}`);

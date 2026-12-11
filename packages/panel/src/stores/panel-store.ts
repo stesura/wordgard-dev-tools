@@ -64,16 +64,24 @@ export type PanelStore = {
   setTab: (tab: Tab) => void;
   /** From the Log tab: its editor's log records or not. */
   setRecording: (recording: boolean) => void;
-  /** A node to reveal in an editor's Structure (a pick): taken once, by that editor's Structure tab. */
+  /**
+   * A node to reveal in an editor's Structure (a pick): taken once, by that editor's Structure
+   * tab.
+   */
   takeReveal: (id: number) => Path | null;
-  /** Shows a node type's card in the Schema tab, or a mark type's (taken once with `takeTypeReveal`). */
+  /**
+   * Shows a node type's card in the Schema tab, or a mark type's (taken once with
+   * `takeTypeReveal`).
+   */
   showType: (id: number, name: string, kind?: ColourKind) => void;
   takeTypeReveal: (id: number) => { kind: ColourKind; name: string } | null;
   /** Shows a node in the Structure tab; with `decorations`, its decorations shown too. */
   showNode: (id: number, path: Path, options?: { decorations?: boolean }) => void;
   /** The reveal waiting for this editor's Structure asks for its decorations: taken once. */
   takeDecorationsReveal: (id: number) => boolean;
-  /** Shows the Fields tab with a field selected, by its index (taken once with `takeFieldReveal`). */
+  /**
+   * Shows the Fields tab with a field selected, by its index (taken once with `takeFieldReveal`).
+   */
   showField: (id: number, index: number) => void;
   takeFieldReveal: (id: number) => number | null;
   /** Shows the Extensions tab, which takes focus (taken once with `takeExtensionsReveal`). */
@@ -85,10 +93,16 @@ export type PanelStore = {
   /** Shows the element drawing a node in the DOM tab (taken once with `takeDomReveal`). */
   showDom: (id: number, path: Path) => void;
   takeDomReveal: (id: number) => Path | null;
-  /** A reveal is waiting: the Structure takes it with `takeReveal`, the Log with `takeLogReveal`, the Schema with `takeTypeReveal`, the DOM tab with `takeDomReveal`. */
+  /**
+   * A reveal is waiting: the Structure takes it with `takeReveal`, the Log with `takeLogReveal`,
+   * the Schema with `takeTypeReveal`, the DOM tab with `takeDomReveal`.
+   */
   onReveal: (listener: () => void) => () => void;
   transport: Transport;
-  /** Subscribes to pushes and loads the editors (unless paused). Returns the stop function, which detaches. */
+  /**
+   * Subscribes to pushes and loads the editors (unless paused). Returns the stop function, which
+   * detaches.
+   */
   start: () => () => void;
   /** Pausing detaches as stopping does; resuming starts again. */
   pause: (on: boolean) => void;
@@ -258,7 +272,10 @@ export const createPanelStore = (transport: Transport): PanelStore => {
   // The host's start, and pause, run this; its result undoes it.
   let started = false;
   let stopRun: (() => void) | null = null;
-  /** `resumed`: the tabs reload once the editor is attached again (updates were missed while paused). */
+  /**
+   * `resumed`: the tabs reload once the editor is attached again (updates were missed while
+   * paused).
+   */
   const activate = (resumed = false) => {
     run++;
     running = true;

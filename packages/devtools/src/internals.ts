@@ -83,7 +83,8 @@ const found: Partial<Record<TagFacetName, GardState.Facet<unknown, unknown>>> = 
 
 /**
  * The tag facets, from providers built with the public factories (they only allocate): `make`
- * builds one per facet. Each is kept once found (a schema without marks can't build `Mark.shape`'s).
+ * builds one per facet. Each is kept once found (a schema without marks can't build
+ * `Mark.shape`'s).
  */
 export const tagFacetsOf = (make: Record<TagFacetName, () => unknown>): TagFacets => {
   const get = (name: TagFacetName) => {

@@ -2,7 +2,9 @@ import { isProduction } from "@stesura/wordgard-dev-tools";
 import { inPageTransport, type Transport } from "./transport.ts";
 
 export type MountOptions = {
-  /** Where the dock's host element goes. Defaults to `document.body`. Keep it outside every editor. */
+  /**
+   * Where the dock's host element goes. Defaults to `document.body`. Keep it outside every editor.
+   */
   parent?: Element;
   /** Defaults to the in-page transport. */
   transport?: Transport;
@@ -14,7 +16,10 @@ export type MountOptions = {
 };
 
 export type MountedDevtools = {
-  /** The host element; the dock renders in its shadow root. Null where there's no DOM (on a server). */
+  /**
+   * The host element; the dock renders in its shadow root. Null where there's no DOM (on a
+   * server).
+   */
   host: HTMLElement | null;
   /** Resolves once the panel has rendered. */
   ready: Promise<void>;
@@ -77,6 +82,7 @@ const createDock = (parent: Element | null, transport: Transport | undefined): D
 /**
  * Docks the panel at the bottom of the page, in a shadow root.
  *
+ * @remarks
  * There is at most one dock per document: while one is mounted, later calls return handles to it,
  * and their `parent` and `transport` are ignored (with a warning when they differ). The dock is
  * removed when every handle has been unmounted, so a caller that mounts from an effect should still

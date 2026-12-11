@@ -7,7 +7,10 @@ import { Tip } from "./tip.tsx";
 /** Matches' ids in display order, for a query; null while there's nothing to search. */
 export type Find = ((query: string) => string[]) | null;
 
-/** A tab's search: the matches of its query, and the one stepped to, revealed on each step and on typing. */
+/**
+ * A tab's search: the matches of its query, and the one stepped to, revealed on each step and on
+ * typing.
+ */
 export const useSearch = (find: Find, reveal: (id: string) => void) => {
   const [query, setQuery] = useState("");
   const [current, setCurrent] = useState(0);
@@ -43,10 +46,9 @@ export const useSearch = (find: Find, reveal: (id: string) => void) => {
 export type Search = ReturnType<typeof useSearch>;
 
 // In dark, a yellow tint strong enough to see drowns the text: an outline marks the match instead.
-// The current match is outlined in light too (not by its tint alone, WCAG 1.4.1). Outlines, inset
-// (rows are flush), not rings: forced colours drop box shadows and draw outlines, even transparent
-// ones, in the text colour; there the others' is dashed. `search-current` and `search-match` let
-// styles.css mark a match that is also selected.
+// The current match is outlined in light too (not by its tint alone, WCAG 1.4.1). Inset outlines,
+// not rings: forced colours drop box shadows and draw outlines in the text colour; there the
+// others' is dashed. `search-current` and `search-match` let styles.css mark a selected match.
 export const matchClass = (
   id: string,
   search: { all: ReadonlySet<string>; current: string | null }
@@ -112,8 +114,8 @@ const findShortcut = (input: HTMLInputElement | null) => {
 };
 
 /**
- * A toolbar's search input, without a ring: an underline on focus, and Ctrl+F in its tab focuses it.
- * `className` is the wrapper's, the flex item in the toolbar.
+ * A toolbar's search input, without a ring: an underline on focus, and Ctrl+F in its tab focuses
+ * it. `className` is the wrapper's, the flex item in the toolbar.
  */
 export const SearchInput = ({
   className,
@@ -129,7 +131,10 @@ export const SearchInput = ({
   </span>
 );
 
-/** The search input, its count and its previous/next buttons: Enter and Shift+Enter step, Escape clears. */
+/**
+ * The search input, its count and its previous/next buttons: Enter and Shift+Enter step, Escape
+ * clears.
+ */
 export const SearchBox = ({
   search,
   label,

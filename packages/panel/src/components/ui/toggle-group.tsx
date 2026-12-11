@@ -7,6 +7,7 @@ import { cn } from "cn";
 import { toggleVariants } from "#components/ui/toggle";
 
 declare module "react" {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- merges into React's CSSProperties
   interface CSSProperties {
     /** A toggle group's spacing, in Tailwind's spacing steps. */
     "--gap"?: number;

@@ -118,9 +118,9 @@ export const Schema = ({ store, editorId }: { store: PanelStore; editorId: numbe
   );
 
   // Up and Down (Home, End) move between the cards, across the sections, from a card or anything in
-  // it; Right and Left move through a card: the card, then its links and tags. Enter on a card shows
-  // its JSON. A card focused is selected (onFocus). Escape anywhere in the list closes the JSON (not
-  // a popup's, which bubbles here through React).
+  // it; Right and Left move through a card: the card, then its links and tags. Enter on a card
+  // shows its JSON. A card focused is selected (onFocus). Escape anywhere in the list closes the
+  // JSON (not a popup's, which bubbles here through React).
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     menu.onKeyDown(event);
     if (event.defaultPrevented) return;

@@ -59,7 +59,9 @@ export const When = ({
   </span>
 );
 
-/** The value a change set, fetched when its row is expanded; for a set, what it added and dropped. */
+/**
+ * The value a change set, fetched when its row is expanded; for a set, what it added and dropped.
+ */
 const ChangeValue = ({
   source,
   index,
@@ -93,9 +95,9 @@ const controls = (item: HTMLElement) =>
   );
 
 /**
- * A change in the history, a tree item: its preview, expanding to the value it set. Its menu logs or
- * copies it. Enter or Space toggles it; Right opens it, then goes through its links; Left goes back,
- * then closes it.
+ * A change in the history, a tree item: its preview, expanding to the value it set. Its menu logs
+ * or copies it. Enter or Space toggles it; Right opens it, then goes through its links; Left goes
+ * back, then closes it.
  */
 export const HistoryItem = ({
   source,

@@ -1,6 +1,8 @@
 import { afterEach, expect, it } from "vitest";
 import { createSchemaFilters, noFilters, pressedIn, tagsOf } from "../schema-filters.ts";
 
+afterEach(() => localStorage.clear());
+
 it("lists the types' tags, and the pressed ones this schema has", () => {
   expect(tagsOf([{ t: ["a", "b"] }, { t: ["b", "c"] }], (type) => type.t)).toEqual(["a", "b", "c"]);
   // A saved tag this schema doesn't have isn't pressed.
@@ -8,8 +10,6 @@ it("lists the types' tags, and the pressed ones this schema has", () => {
 });
 
 const KEY = "wordgard-devtools:schema-filters";
-
-afterEach(() => localStorage.clear());
 
 it("reads saved filters, a section open unless saved closed", () => {
   localStorage.setItem(

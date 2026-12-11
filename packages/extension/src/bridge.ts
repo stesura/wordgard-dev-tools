@@ -3,6 +3,7 @@ import { browser, type Browser } from "wxt/browser";
 import { BRIDGE_PORT, type FromBridge, type ToBridge } from "./messages.ts";
 
 declare global {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- merges into the DOM's Window
   interface Window {
     /** Set by the first injection in this frame; later injections reconnect through it. */
     __wordgardDevtoolsBridge?: () => void;

@@ -18,7 +18,9 @@ import { flatten, folders, lineOf, search } from "./dom-lines.ts";
 import { ROW, Row } from "./dom-row.tsx";
 import { DomMenu, type DomTarget } from "./dom-menu.tsx";
 
-/** The editor's view: its status and its content's DOM, mapped to the document. Mounted per editor. */
+/**
+ * The editor's view: its status and its content's DOM, mapped to the document. Mounted per editor.
+ */
 export const Dom = ({ store, editorId }: { store: PanelStore; editorId: number }) => {
   const [source] = useState(() => createDomSource(store.transport, editorId));
   const { value: info, error } = useStore(source.state);
@@ -42,7 +44,8 @@ export const Dom = ({ store, editorId }: { store: PanelStore; editorId: number }
 
   const hide = source.hideOutline;
 
-  // A clicked element is outlined in the page until another is clicked, or the tab or editor changes.
+  // A clicked element is outlined in the page until another is clicked, or the tab or editor
+  // changes.
   const select = useCallback(
     (id: string) => {
       setFocused(id);
@@ -51,8 +54,8 @@ export const Dom = ({ store, editorId }: { store: PanelStore; editorId: number }
     [source]
   );
 
-  // A line opened up to, selected and scrolled to. Stable: the tree's ref callback uses it, and would
-  // subscribe again on a new one.
+  // A line opened up to, selected and scrolled to. Stable: the tree's ref callback uses it, and
+  // would subscribe again on a new one.
   const showLine = useCallback(
     (dom: ViewNode, id: string, scroller: HTMLElement | null) => {
       const next = new Set(collapsedNow.current);
@@ -82,12 +85,14 @@ export const Dom = ({ store, editorId }: { store: PanelStore; editorId: number }
       setFocused(id);
   };
 
-  // Loads while its tab is shown: on showing (when the editor updated meanwhile) and on each update.
+  // Loads while its tab is shown: on showing (when the editor updated meanwhile) and on each
+  // update.
   const container = useCallback(
     (scroller: HTMLDivElement | null) => {
       setScrollElement(scroller);
       if (!scroller) return;
-      // A "show in DOM" from the Structure: its element (or nearest ancestor's) opened up to, selected and scrolled to.
+      // A "show in DOM" from the Structure: its element (or nearest ancestor's) opened up to,
+      // selected and scrolled to.
       const reveal = (path: Path) => {
         const info = source.state.get().value;
         if (info) showLine(info.dom, lineOf(info.dom, path), scroller);

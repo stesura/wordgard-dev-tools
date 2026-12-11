@@ -81,7 +81,8 @@ export const toSafe = (
       if (total > items.length) Object.assign(out, { more: total - items.length, exact });
       return out;
     }
-    // Wordgard nodes and marks, dates. Some toJSON methods need arguments (a state): then the object's own properties.
+    // Wordgard nodes and marks, dates. Some toJSON methods need arguments (a state): then the
+    // object's own properties.
     if (hasToJSON(value)) {
       const json = tryToJSON(value);
       if (json.ok) return toSafe(json.value, depth, seen, setEntries);
@@ -128,7 +129,10 @@ const broken = (schema: GardState["schema"], node: DocNode, path: Path): string 
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** Replaces the document and selection with a state's JSON, checked against the editor's schema first. */
+/**
+ * Replaces the document and selection with a state's JSON, checked against the editor's schema
+ * first.
+ */
 export const replaceState = ({ wg }: Entry, json: unknown): { exact: boolean } => {
   const fail = (why: string): never => {
     console.error(`[wordgard-devtools] Couldn't replace the state: ${why}`, json);

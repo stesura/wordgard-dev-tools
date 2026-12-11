@@ -61,7 +61,7 @@ const drawn = () =>
   );
 const range = () => {
   const rows = drawn();
-  return rows.length ? [rows[0], rows[rows.length - 1]] : null;
+  return rows.length ? [rows[0], rows.at(-1)] : null;
 };
 
 it("draws the rows in view and 20 more either side, following the scroll", async () => {

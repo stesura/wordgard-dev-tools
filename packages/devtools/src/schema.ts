@@ -27,8 +27,8 @@ const builtInGroups = new Set([
   Group.TableCell,
   Group.ListItem,
 ]);
-// Wordgard assigns these itself, by a type's kind, inline flag and content (its `Group.builtin`, which
-// is internal): not listed among a type's groups, whatever its spec says.
+// Wordgard assigns these itself, by a type's kind, inline flag and content (its `Group.builtin`,
+// which is internal): not listed among a type's groups, whatever its spec says.
 const implied = new Set([
   Group.All,
   Group.Inline,
@@ -86,13 +86,14 @@ export const isQuery = (value: unknown): value is Node.Query =>
   (typeof value == "object" && value != null && ("and" in value || "name" in value));
 
 /** `ƒ name(params)`, from its source: functions don't cross to the panel. */
+// eslint-disable-next-line @typescript-eslint/no-unsafe-function-type -- what `typeof` narrows to; only its source is read
 const fnSummary = (fn: Function) => {
   const source = Function.prototype.toString.call(fn);
   const params =
     /^(?:async\s*)?(?:function\b[^(]*)?\(([^)]*)\)/.exec(source)?.[1] ??
     /^(?:async\s+)?([A-Za-z_$][\w$]*)\s*=>/.exec(source)?.[1] ??
     "…";
-  return `ƒ ${fn.name}(${params.replace(/\s+/g, " ").trim()})`.replace("ƒ (", "ƒ(");
+  return `ƒ ${fn.name}(${params.replaceAll(/\s+/g, " ").trim()})`.replace("ƒ (", "ƒ(");
 };
 
 const hasToHTML = (value: object): value is { toHTML: () => unknown } =>
@@ -122,7 +123,8 @@ const plain = (value: unknown, depth = 6): unknown => {
 
 /**
  * Names for a schema's groups and queries, as the Schema tab shows them: groups by their debug
- * name (`Group.define({name})`), unnamed ones numbered in the order the schema's specs mention them.
+ * name (`Group.define({name})`), unnamed ones numbered in the order the schema's specs mention
+ * them.
  */
 export const createQueryNamer = (schema: Schema) => {
   const custom = new Map<Node.Group, string>();
@@ -152,14 +154,14 @@ export const createQueryNamer = (schema: Schema) => {
   return { groupName, describe, custom: () => [...custom.keys()] };
 };
 
-/** What the editor's state adds to its schema: tag decorations, atom-ness. */
-export type SchemaExtras = {
 export type TypeDecorations = {
   nodes: Map<Node.Type, TagDecorations>;
   /** Mark types whose shape a decoration overrides: the shape it draws them with. */
   marks: Map<Mark.Type, { shape: object }>;
 };
 
+/** What the editor's state adds to its schema: tag decorations, atom-ness. */
+export type SchemaExtras = {
   decorations: TypeDecorations;
   isAtom: (type: Node.Type) => boolean;
 };
@@ -199,7 +201,9 @@ export const schemaInfo = (schema: Schema, extras?: SchemaExtras): SchemaInfo =>
     return { name, ...Object.fromEntries(entries) };
   };
 
-  /** Resolved values, each noted where it isn't the spec's: `from` marks one the schema works out. */
+  /**
+   * Resolved values, each noted where it isn't the spec's: `from` marks one the schema works out.
+   */
   const effectiveOf = (
     spec: Record<string, unknown>,
     values: [key: string, value: unknown, from?: "schema"][]

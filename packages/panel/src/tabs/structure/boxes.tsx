@@ -8,8 +8,7 @@ import type {
 } from "@stesura/wordgard-dev-tools";
 import { Fragment, type ReactNode } from "react";
 import { Tag } from "#components/ui/badge";
-import { itemId } from "#lib/paths.ts";
-import { isPrefix } from "#lib/paths.ts";
+import { itemId, isPrefix } from "#lib/paths.ts";
 import { json } from "#lib/json.ts";
 import { matchClass } from "#components/search-box";
 import { hue, markColour, typeColour } from "#lib/colours.ts";
@@ -75,7 +74,10 @@ const Content = ({
   );
 };
 
-/** Longer texts show their preview: widgets and decorated parts are drawn within it, the rest after. */
+/**
+ * Longer texts show their preview: widgets and decorated parts are drawn within it, the rest
+ * after.
+ */
 const LONG_TEXT = 200;
 
 /** Widgets between the node's children (or in it, when it has none). */
@@ -185,8 +187,8 @@ const itemProps = (node: StructureNode, marks: Marks) => {
   };
 };
 
-// Selected: a ring. Focused by keyboard but not selected (after Escape): a fainter one. Rings are box
-// shadows, which forced colours drop: outlines there.
+// Selected: a ring. Focused by keyboard but not selected (after Escape): a fainter one. Rings are
+// box shadows, which forced colours drop: outlines there.
 const itemFocus =
   "focus-visible:outline-hidden aria-selected:ring-2 aria-selected:ring-ring focus-visible:not-aria-selected:ring-2 focus-visible:not-aria-selected:ring-ring/50 forced-colors:aria-selected:outline-2 forced-colors:aria-selected:outline-offset-1 forced-colors:aria-selected:outline-solid forced-colors:aria-selected:outline-[Highlight]";
 

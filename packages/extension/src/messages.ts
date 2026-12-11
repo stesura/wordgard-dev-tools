@@ -17,6 +17,7 @@ export type FromBridge =
       type: "reply";
       v: number;
       id: number;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the page's reply, structured-cloned and unchecked
       reply: { ok: true; value: any } | { ok: false; error: string };
     }
   | { type: "push"; v: number; push: Push };

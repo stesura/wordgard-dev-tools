@@ -75,7 +75,7 @@ const EffectiveJSON = ({ effective }: { effective: EffectiveSpec }) => {
         const note = effective.notes[key];
         return (
           <span key={key} className={cn("block", note == "override" && "bg-amber-500/15")}>
-            {`  ${JSON.stringify(key)}: ${(JSON.stringify(value, null, 2) ?? "undefined").replace(/\n/g, "\n  ")}${index < entries.length - 1 ? "," : ""}`}
+            {`  ${JSON.stringify(key)}: ${(JSON.stringify(value, null, 2) ?? "undefined").replaceAll("\n", "\n  ")}${index < entries.length - 1 ? "," : ""}`}
             {note && <span className="text-muted-foreground">{`  // ${noteText[note]}`}</span>}
           </span>
         );

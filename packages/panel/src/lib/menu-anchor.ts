@@ -7,14 +7,19 @@ import { selectedText } from "./selected-text.ts";
  * menu root or trigger wraps the rows, so opening it re-renders only the menu, and Base UI keeps
  * its own anchoring and dismissal.
  *
+ * @remarks
  * Menus destructure it before use: `ref={anchor.setTrigger}` makes the React Compiler take the
  * whole anchor for a ref, and reject reading it during render.
  */
 export type MenuAnchor<T> = {
-  /** What the menu opened on. `selection`: the text selected in the view then, for its "Copy" item. */
+  /**
+   * What the menu opened on. `selection`: the text selected in the view then, for its "Copy" item.
+   */
   target: ReadableAtom<(T & { row: HTMLElement; selection: string | null }) | null>;
   setTrigger: (element: HTMLElement | null) => void;
-  /** For the rows' container: a right-click, or Shift+F10 / the ContextMenu key on the focused row. */
+  /**
+   * For the rows' container: a right-click, or Shift+F10 / the ContextMenu key on the focused row.
+   */
   onContextMenu: (event: MouseEvent) => void;
   onKeyDown: (event: KeyboardEvent) => void;
   /** Opens it on `row`, under it, as Shift+F10 would: for a view where Enter opens it too. */
@@ -37,7 +42,10 @@ const rowIn = (container: Element, target: Element | null, selector: string) => 
   return row && row != container && container.contains(row) ? row : null;
 };
 
-/** Rows match `selector`; `read` takes a row's target; `focus`: the view focuses the row the menu opens on. */
+/**
+ * Rows match `selector`; `read` takes a row's target; `focus`: the view focuses the row the menu
+ * opens on.
+ */
 export const createMenuAnchor = <T extends object>(
   selector: string,
   read: (row: HTMLElement) => T,

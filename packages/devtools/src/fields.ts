@@ -83,7 +83,10 @@ export type FieldTracker = {
   detail: (entry: Entry, index: number) => FieldDetail;
   /** The value a change in the field's history set; for a set, what it added and dropped. */
   changeDetail: (entry: Entry, index: number, seq: number) => FieldChangeDetail;
-  /** Logs the field's live value in the page's console, the value a change set, or its whole history. */
+  /**
+   * Logs the field's live value in the page's console, the value a change set, or its whole
+   * history.
+   */
   log: (entry: Entry, index: number, seq?: number, history?: boolean) => void;
   /** Forgets the changes seen to one field. */
   clearHistory: (entry: Entry, index?: number) => void;

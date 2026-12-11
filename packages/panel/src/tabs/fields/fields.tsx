@@ -33,7 +33,9 @@ const COLUMNS = "grid grid-cols-[8rem_minmax(0,1fr)_4rem_10rem] items-center gap
 const lastField = () =>
   persistent("wordgard-devtools:field", "", { decode: (name) => name, encode: (name) => name });
 
-/** The editor's state fields: values, last change, history linked to the log. Mounted per editor. */
+/**
+ * The editor's state fields: values, last change, history linked to the log. Mounted per editor.
+ */
 export const Fields = ({ store, editorId }: { store: PanelStore; editorId: number }) => {
   const [source] = useState(() => createFieldsSource(store.transport, editorId));
   const { value: info, error, version: loaded } = useStore(source.state);
@@ -266,7 +268,8 @@ export const Fields = ({ store, editorId }: { store: PanelStore; editorId: numbe
               className={cn(
                 COLUMNS,
                 "mx-1.5 mt-1.5 cursor-default rounded-md border px-1.5 py-1.5 whitespace-nowrap",
-                // Selected: the border; focused by keyboard, an outline too (forced colours: styles.css).
+                // Selected: the border; focused by keyboard, an outline too (forced colours:
+                // styles.css).
                 field.index == selected &&
                   "border-ring bg-accent group-focus-visible/list:outline-2 group-focus-visible/list:outline-offset-2 group-focus-visible/list:outline-ring group-focus-visible/list:outline-solid"
               )}

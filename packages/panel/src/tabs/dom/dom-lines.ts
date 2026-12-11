@@ -2,7 +2,9 @@ import type { Path, ViewNode } from "@stesura/wordgard-dev-tools";
 import { includes } from "#lib/text.ts";
 import { withSiblings } from "#lib/siblings.ts";
 
-/** One DOM node: its id is its child indices from the content element (`""` for it), dot-separated. */
+/**
+ * One DOM node: its id is its child indices from the content element (`""` for it), dot-separated.
+ */
 export type Line = {
   id: string;
   depth: number;
@@ -27,7 +29,10 @@ export const flatten = (root: ViewNode, collapsed: ReadonlySet<string>) => {
   return withSiblings(lines);
 };
 
-/** The line of the element drawing the node at `path`, else its nearest ancestor's; the content element's for the document. */
+/**
+ * The line of the element drawing the node at `path`, else its nearest ancestor's; the content
+ * element's for the document.
+ */
 export const lineOf = (root: ViewNode, path: Path) => {
   const find = (node: ViewNode, id: string, key: string): string | null => {
     if (node.node?.path.join(".") == key) return id;
@@ -44,7 +49,10 @@ export const lineOf = (root: ViewNode, path: Path) => {
   return "";
 };
 
-/** Ids of the nodes matching a query, in display order: text by its text, elements by tag, attribute or node name. */
+/**
+ * Ids of the nodes matching a query, in display order: text by its text, elements by tag,
+ * attribute or node name.
+ */
 export const search = (root: ViewNode, query: string) => {
   const found: string[] = [];
   const walk = (node: ViewNode, id: string) => {

@@ -249,8 +249,8 @@ it("orders each facet's values as Wordgard does: by precedence, then configurati
   // Named ones first, by name; numbered ones after.
   const labels = facets.map((facet) => facet.label);
   const numbered = labels.findIndex((label) => label.startsWith("facet #"));
-  if (numbered >= 0)
-    expect(labels.slice(numbered).every((l) => l.startsWith("facet #"))).toBe(true);
+  const tail = numbered >= 0 ? labels.slice(numbered) : [];
+  expect(tail.every((l) => l.startsWith("facet #"))).toBe(true);
 });
 
 it("names fields, facets and compartments by their debug names; the app's names win", async () => {

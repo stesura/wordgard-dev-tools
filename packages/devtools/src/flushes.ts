@@ -68,7 +68,10 @@ const call = (source: Source, state: GardState): Called => {
 const emptyOf = (kind: "point" | "range") =>
   asSet(kind == "point" ? wordgardSet.PointSet?.empty : wordgardSet.RangeSet?.empty);
 
-/** The old set mapped through the changes and the new one hold the same, by position and `eq`. Null when they can't be compared. */
+/**
+ * The old set mapped through the changes and the new one hold the same, by position and `eq`. Null
+ * when they can't be compared.
+ */
 const sameAsMapped = (old: TypedSet, next: TypedSet, changes: ChangeSet, length: number) => {
   let differs = false;
   const differ = () => {

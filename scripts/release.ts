@@ -1,10 +1,7 @@
 // Releases both packages, at one version, in two steps around the release commit, which stays the
-// maintainer's to make (react-wordgard's flow):
-//
-//   npm run release:prepare -- <version>   CHANGELOG named, versions set, checks and tests run
-//   (commit and push)
-//   npm run release:publish                CI started on the pushed commit, then npm publish, tag,
-//                                          GitHub release, demo deployed to GitHub Pages
+// maintainer's to make (react-wordgard's flow; RELEASE.md has what each step does):
+//   npm run release:prepare -- <version>   then commit and push
+//   npm run release:publish
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";

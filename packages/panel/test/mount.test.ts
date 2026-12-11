@@ -59,7 +59,7 @@ it("mounts in a shadow root and attaches the first editor", async () => {
   expect(text()).toContain("2 editors");
   expect(entryOf(a)?.attached).toBe(true);
   // Styles are adopted by the shadow root, not added to the page.
-  expect(shadow().adoptedStyleSheets.length).toBe(1);
+  expect(shadow().adoptedStyleSheets).toHaveLength(1);
   expect(document.head.querySelector("style[data-vite-dev-id*='styles.css']")).toBeNull();
 });
 

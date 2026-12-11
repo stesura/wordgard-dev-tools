@@ -5,9 +5,15 @@ import { withSiblings } from "#lib/siblings.ts";
 
 export const ROOT = "$";
 
-/** One line of the JSON: a value, an object's or array's opening (or the whole of it, collapsed), or its closing. */
+/**
+ * One line of the JSON: a value, an object's or array's opening (or the whole of it, collapsed),
+ * or its closing.
+ */
 export type Line = {
-  /** The key path from the root (`$/doc/content/0`, keys URI-encoded so a "/" in one can't split it); a closing line adds `#`. */
+  /**
+   * The key path from the root (`$/doc/content/0`, keys URI-encoded so a "/" in one can't split
+   * it); a closing line adds `#`.
+   */
   id: string;
   depth: number;
   key: string | null;
@@ -52,7 +58,10 @@ const childId = (id: string, key: string | number) => `${id}/${encodeURIComponen
 export const keysOf = (id: string) =>
   id.replace(/#$/, "").split("/").slice(1).map(decodeURIComponent);
 
-/** A node object's path in the document (`doc`, then `content` and an index, down), or null for other values. */
+/**
+ * A node object's path in the document (`doc`, then `content` and an index, down), or null for
+ * other values.
+ */
 export const nodePathOf = (keys: string[]): Path | null => {
   if (keys[0] != "doc") return null;
   const path: number[] = [];

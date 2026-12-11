@@ -40,7 +40,7 @@ if (from < 0 || to < from) throw new Error(`README.md has no ${START} … ${END}
 const anchor = (title: string) =>
   title
     .toLowerCase()
-    .replace(/[^\p{L}\p{N} _-]/gu, "")
+    .replaceAll(/[^\p{L}\p{N} _-]/gu, "")
     .replaceAll(" ", "-");
 const contents = parsed.map(({ title }) => `  - [${title}](#${anchor(title)})\n`).join("");
 const tabsEntry = /^- \[Tabs\]\(#tabs\)\n(?: {2}- .*\n)*/m;

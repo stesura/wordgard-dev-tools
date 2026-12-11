@@ -9,10 +9,9 @@ import { fire } from "../../transport.ts";
 import { useStore } from "@nanostores/react";
 import { useCallback, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import type { Path, StructureNode } from "@stesura/wordgard-dev-tools";
-import { ROOT, dataPath, itemId, pathOf } from "#lib/paths.ts";
+import { ROOT, dataPath, itemId, pathOf, isPrefix } from "#lib/paths.ts";
 import { NodeMenu, createNodeMenuAnchor } from "#components/node-menu";
 import { NodePane } from "#components/node-pane";
-import { isPrefix } from "#lib/paths.ts";
 import { SearchBox, searchStrip, useSearch, searchRest } from "#components/search-box";
 import { SplitPane, type SplitKind } from "#components/split-pane";
 import type { PanelStore } from "#stores/panel-store.ts";
@@ -45,7 +44,10 @@ const showDecorations = () =>
     encode: String,
   });
 
-/** The ids of the nodes matching a search, in document order: text leaves by their text, others by name or param. */
+/**
+ * The ids of the nodes matching a search, in document order: text leaves by their text, others by
+ * name or param.
+ */
 const search = (doc: StructureNode, query: string) => {
   const needle = query.toLowerCase();
   const found: string[] = [];
@@ -58,7 +60,10 @@ const search = (doc: StructureNode, query: string) => {
   return found;
 };
 
-/** The boxes that hold content: what "collapse all" closes. A textblock's content is chips, not boxes. */
+/**
+ * The boxes that hold content: what "collapse all" closes. A textblock's content is chips, not
+ * boxes.
+ */
 const folders = (node: StructureNode, out: string[] = []) => {
   if (!node.children.length) return out;
   out.push(itemId(node.path));
@@ -69,7 +74,10 @@ const folders = (node: StructureNode, out: string[] = []) => {
 const itemOf = (target: EventTarget) =>
   target instanceof Element ? target.closest("[data-path]") : null;
 
-/** The item standing for `id`: itself, or its nearest ancestor still in the document and not in a closed box. */
+/**
+ * The item standing for `id`: itself, or its nearest ancestor still in the document and not in a
+ * closed box.
+ */
 const shownItem = (doc: StructureNode, id: string, collapsed: ReadonlySet<string>) => {
   let node = doc;
   for (const index of pathOf(id)) {
@@ -98,12 +106,13 @@ export const Structure = ({ store, editorId }: { store: PanelStore; editorId: nu
   const { value: doc, error } = useStore(source.state);
   const { selection } = useStore(store.state);
   const info = selection?.id == editorId ? selection.info : null;
-  // The selected node (shown in the pane), and the item holding the tree's tab stop. Selection follows
-  // focus; Escape clears the selection, not the focus.
+  // The selected node (shown in the pane), and the item holding the tree's tab stop. Selection
+  // follows focus; Escape clears the selection, not the focus.
   const [selected, setSelected] = useState<string | null>(null);
   const [active, setActive] = useState<string>(ROOT);
   const scroller = useRef<HTMLDivElement | null>(null);
-  // A clicked box's node is outlined in the page until another is clicked, or the tab or editor changes.
+  // A clicked box's node is outlined in the page until another is clicked, or the tab or editor
+  // changes.
   const [outline] = useState(() => createOutline(store.transport, editorId));
   const [decorationsSource] = useState(() => createDecorationsSource(store.transport, editorId));
   const [nodePaneOn] = useState(showNodePane);

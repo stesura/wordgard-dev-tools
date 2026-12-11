@@ -9,7 +9,7 @@ import { GardState, Transaction } from "wordgard/state";
 import { tables } from "wordgard/table";
 import { wordgardDevtools } from "@stesura/wordgard-dev-tools";
 import { mountDevtools } from "@stesura/wordgard-dev-tools-panel";
-import { ReactEditor } from "./ReactEditor.tsx";
+import { ReactEditor } from "./react-editor.tsx";
 
 const plain = (id: string, doc: string, extra: GardState.Extension) => {
   const parent = document.getElementById(id);

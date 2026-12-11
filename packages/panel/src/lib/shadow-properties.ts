@@ -4,8 +4,9 @@
 /** A registered initial value as a plain declaration says it. */
 const initialValue = (rule: CSSPropertyRule) => {
   const value = rule.initialValue;
-  // A production build (Tailwind's) writes a <length>'s `0px` as `0`: unregistered, that's a number, and a ring's
-  // `calc(1px + var(--tw-ring-offset-width))` is invalid, which drops the whole box-shadow.
+  // A production build (Tailwind's) writes a <length>'s `0px` as `0`: unregistered, that's a
+  // number, and a ring's `calc(1px + var(--tw-ring-offset-width))` is invalid, which drops the
+  // whole box-shadow.
   return value != null && rule.syntax.includes("<length") && value.trim() == "0" ? "0px" : value;
 };
 

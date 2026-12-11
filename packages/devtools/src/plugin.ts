@@ -7,7 +7,9 @@ import { currentRegistry, type NamedExtensions, type NamedFields } from "./regis
 import { VERSION } from "./version.ts";
 
 export type DevtoolsOptions = {
-  /** Shown in the panel's editor picker. Defaults to the editor's `aria-label`, then `editor #n`. */
+  /**
+   * Shown in the panel's editor picker. Defaults to the editor's `aria-label`, then `editor #n`.
+   */
   name?: string;
   /**
    * Names for the editor's state fields: in the Fields tab, and as their keys in the State tab's
@@ -17,7 +19,8 @@ export type DevtoolsOptions = {
   /**
    * Names for the Extensions tab, by identity: a facet (each of its values), a compartment, a field
    * (in the Fields tab too) or any extension. They override debug names; unnamed ones show by
-   * their debug name (`Facet.define({name})`, `Compartment.define(name)`…), class name, or numbered.
+   * their debug name (`Facet.define({name})`, `Compartment.define(name)`…), class name, or
+   * numbered.
    */
   names?: NamedExtensions;
   /**

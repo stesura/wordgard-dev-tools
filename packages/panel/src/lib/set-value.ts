@@ -1,6 +1,9 @@
 import { isRecord } from "./json.ts";
 
-/** A Wordgard point or range set as the page sends it (`toSafe`): its entries, then the rest's count. */
+/**
+ * A Wordgard point or range set as the page sends it (`toSafe`): its entries, then the rest's
+ * count.
+ */
 export type SetValue = {
   kind: "point" | "range";
   /** A point has `from == to` and a side. */

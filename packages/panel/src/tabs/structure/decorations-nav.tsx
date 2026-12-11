@@ -11,7 +11,9 @@ const plural = (count: number, word: string) => `${count} ${word}${count == 1 ? 
 const place = (item: DecorationInfo) =>
   item.from == item.to ? `at ${item.from}` : `${item.from}–${item.to}`;
 
-/** The node a decoration takes the Structure to: the first it applies to, else the one holding it. */
+/**
+ * The node a decoration takes the Structure to: the first it applies to, else the one holding it.
+ */
 const targetOf = (item: DecorationInfo): Path | null => item.paths[0] ?? item.at;
 
 export const nameAt = (doc: StructureNode | null, path: Path) => {

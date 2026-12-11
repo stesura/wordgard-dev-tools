@@ -3,7 +3,7 @@ import type { PanelStore } from "#stores/panel-store.ts";
 
 /** A file name from the editor's: letters, digits, dashes. */
 export const fileName = (editor: string) =>
-  `wordgard-state-${editor.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "editor"}.json`;
+  `wordgard-state-${editor.replaceAll(/[^a-z0-9]+/gi, "-").replaceAll(/^-|-$/g, "") || "editor"}.json`;
 
 /** Saves the JSON as a file, through a link. */
 export const download = (json: unknown, name: string) => {

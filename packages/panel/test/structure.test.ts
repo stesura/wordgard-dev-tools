@@ -54,7 +54,9 @@ const pane = () =>
     "[data-slot='tabs-content']:not([hidden]) [aria-label='Node']"
   );
 
-/** The Structure's resizable panels: a closed pane takes its panel with it, not only its content. */
+/**
+ * The Structure's resizable panels: a closed pane takes its panel with it, not only its content.
+ */
 const panels = () =>
   structure()?.closest("[role='tabpanel']")?.querySelectorAll("[data-slot='resizable-panel']")
     .length ?? 0;
@@ -330,7 +332,8 @@ it("keeps the tab stop and focus out of closed boxes", async () => {
   await userEvent.tab();
   expect(shadow().activeElement).toBe(box("1"));
   (await until(() => structureButton("Expand all"))).click();
-  // A chevron: for the mouse only, out of the item's name. Closing the box holding focus moves focus to the box.
+  // A chevron: for the mouse only, out of the item's name. Closing the box holding focus moves
+  // focus to the box.
   await userEvent.click(await until(() => box("1.1")));
   const chevron = await until(() => box("1")?.querySelector("button"));
   expect(chevron.getAttribute("aria-hidden")).toBe("true");

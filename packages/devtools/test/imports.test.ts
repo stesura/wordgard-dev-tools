@@ -10,7 +10,7 @@ const sources = import.meta.glob<string>("../src/**/*.ts", {
 // catch. Read through a namespace, a missing value is `undefined`, and the guards handle it.
 it("imports Wordgard's values through namespaces only", () => {
   const named = Object.entries(sources).flatMap(([file, text]) =>
-    [...text.matchAll(/^import\s+(?!type\b|\*)[^;]*?from\s+"wordgard(\/[^"]*)?"/gm)].map(
+    [...text.matchAll(/^import\s(?!\s*(?:type\b|\*))[^;]*?from\s+"wordgard(\/[^"]*)?"/gm)].map(
       (m) => `${file}: ${m[0]}`
     )
   );

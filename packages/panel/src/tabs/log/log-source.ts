@@ -36,7 +36,10 @@ export type LogSource = {
   /** Fetches the rows appended or changed since the last load. Never rejects. */
   load: () => Promise<void>;
   record: (on: boolean) => Promise<void>;
-  /** Whether to record `select.pointer` transactions, or focus changes; applies at once while recording. */
+  /**
+   * Whether to record `select.pointer` transactions, or focus changes; applies at once while
+   * recording.
+   */
   setSetting: (setting: RecordSetting, on: boolean) => Promise<void>;
   /** Asks for the rows' decoration summaries, or stops; switching on reloads every row. */
   setDecorations: (on: boolean) => Promise<void>;

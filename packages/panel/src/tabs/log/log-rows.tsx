@@ -6,7 +6,10 @@ import type { SortBy } from "#components/sort-heading";
 import { FLAGS, flags, flushTitle, isSlow, ms, slow, slowText } from "./log-format.ts";
 import { clock } from "#lib/time.ts";
 
-/** A timing. A slow one is red, and (not by colour alone, WCAG 1.4.1) bold, signed and read as slow. */
+/**
+ * A timing. A slow one is red, and (not by colour alone, WCAG 1.4.1) bold, signed and read as
+ * slow.
+ */
 export const Timing = ({ value, unit = "" }: { value: number | null; unit?: string }) =>
   slow(value) ? (
     <span className={cn("inline-flex items-center gap-0.5 align-top font-semibold", slowText)}>

@@ -58,7 +58,10 @@ type Log = {
 };
 
 type Timer = {
-  /** Stops timing dispatches; the flush wrapper stays until the transactions waiting for it are drawn. */
+  /**
+   * Stops timing dispatches; the flush wrapper stays until the transactions waiting for it are
+   * drawn.
+   */
   pause: () => void;
   resume: () => void;
   /** Restores both now (the editor disconnected). */
@@ -71,9 +74,12 @@ type Flush = Wordgard["flush"];
 /**
  * Own-property wrappers on `flush` (on the prototype: the rAF callback and `ensureFlushed` look
  * it up on the instance) and `dispatch` (bound in the constructor; callers that kept the
- * original aren't timed). They pass every argument and the result through, so a Wordgard whose
- * signatures changed still works. Our bookkeeping never throws into the app: an error in it
- * restores the originals, with one warning. The originals' own errors propagate.
+ * original aren't timed).
+ *
+ * @remarks
+ * They pass every argument and the result through, so a Wordgard whose signatures changed still
+ * works. Our bookkeeping never throws into the app: an error in it restores the originals, with
+ * one warning. The originals' own errors propagate.
  */
 const time = (wg: Wordgard, log: Log, changed: () => void): Timer => {
   const saved = {
@@ -405,8 +411,8 @@ export const createRecorder = (registry: Registry, push: (message: Push) => void
           agentFlush: false,
         };
         log.items.push(item);
-        // Limitation: a flush forced earlier in this dispatch (a listener ordered before ours reading
-        // layout) already drew it; it is credited to the next flush.
+        // Limitation: a flush forced earlier in this dispatch (a listener ordered before ours
+        // reading layout) already drew it; it is credited to the next flush.
         log.unflushed.push(item);
         log.dispatched?.push(item);
       }

@@ -21,10 +21,10 @@ const BUILT_IN_SELECTIONS = new Set(["text", "node"]);
 const plural = (count: number, word: string) => `${count} ${word}${count == 1 ? "" : "s"}`;
 
 /** One line of a `//` comment. */
-const inline = (text: string) => text.replace(/\s+/g, " ");
+const inline = (text: string) => text.replaceAll(/\s+/g, " ");
 
 /** Inside a `/* *\/` comment. */
-const block = (text: string) => inline(text).replace(/\*\//g, "* /");
+const block = (text: string) => inline(text).replaceAll("*/", "* /");
 
 /** JSON for the script; a value JSON can't hold (a bigint) fails the request with what it was. */
 const json = (value: unknown, what: string) => {
@@ -104,7 +104,8 @@ const stepsOf = (run: readonly Recorded[]) => {
   let effects = 0;
   let previous: GardState | null = null;
   for (const { index, tr } of run) {
-    // A selection the log left out (select.pointer, focus): set before the transaction that follows it.
+    // A selection the log left out (select.pointer, focus): set before the transaction that
+    // follows it.
     if (previous && !tr.startState.selection.eq(previous.selection))
       steps.push({
         step: { index: null, selection: tr.startState.selection.toJSON(tr.startState) },

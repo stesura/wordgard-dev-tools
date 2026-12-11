@@ -9,7 +9,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "#components/ui/context-menu";
-import type { LogSource } from "./log-source.ts";
+import type { LogSource, LogView } from "./log-source.ts";
 import { CopySelection, useMenuSelection } from "#components/copy-selection";
 import { copy } from "#lib/clipboard.ts";
 import { Field } from "#components/node-pane";
@@ -18,7 +18,6 @@ import { entryFlags } from "./log-format.ts";
 import { Timing } from "./log-rows.tsx";
 import { clock } from "#lib/time.ts";
 import { FlushDecorationsView } from "./flush-decorations.tsx";
-import type { LogView } from "./log-source.ts";
 
 /** The last row of the entry's flush: its document is the one the flush's positions are in. */
 const flushEnd = (entry: LogEntryDetail) => Math.max(...(entry.decorations?.rows ?? [entry.index]));
@@ -27,7 +26,10 @@ const flushEnd = (entry: LogEntryDetail) => Math.max(...(entry.decorations?.rows
 const isCurrent = (view: LogView, entry: LogEntryDetail) =>
   view.currentFrom != null && flushEnd(entry) >= view.currentFrom;
 
-/** A part of the entry pane, with its menu: log the part live, copy its JSON. Focusable: Shift+F10 opens it too. */
+/**
+ * A part of the entry pane, with its menu: log the part live, copy its JSON. Focusable: Shift+F10
+ * opens it too.
+ */
 const Section = ({
   title,
   onLog,

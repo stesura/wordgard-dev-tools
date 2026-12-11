@@ -7,13 +7,7 @@ const positions = (depths: number[]) =>
   );
 
 it("numbers each line among its siblings", () => {
-  // root
-  //   a
-  //     a1
-  //     a2
-  //   b
-  //   c
-  //     c1
+  // root: a (a1, a2), b, c (c1)
   expect(positions([0, 1, 2, 2, 1, 1, 2])).toEqual([
     "1/1",
     "1/3",

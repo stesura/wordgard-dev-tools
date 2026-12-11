@@ -61,7 +61,10 @@ const corners: Choice<Corner>[] = [
   { value: "bottom-right", label: "Bottom right", icon: <ArrowDownRightIcon /> },
 ];
 
-/** The Settings menu's groups for the reopen button: where it sits while the dock is closed, and whether it's only a cog. */
+/**
+ * The Settings menu's groups for the reopen button: where it sits while the dock is closed, and
+ * whether it's only a cog.
+ */
 const ReopenSettings = ({
   corner,
   minimized,
@@ -182,8 +185,8 @@ export const Dock = ({ store, theme, layout, setActive }: DockProps) => {
                 <Button
                   size={minimized ? "icon" : "sm"}
                   aria-label="Open Wordgard DevTools"
-                  // Black in both themes, white text (15:1 or more, hovered too); on a dark page a lighter
-                  // border and a faint ring keep its edge visible.
+                  // Black in both themes, white text (15:1 or more, hovered too); on a dark page a
+                  // lighter border and a faint ring keep its edge visible.
                   className="border-neutral-800 bg-neutral-950 text-white shadow-md hover:bg-neutral-800 hover:text-white focus-visible:ring-neutral-400/50 dark:border-neutral-600 dark:bg-neutral-950 dark:ring-1 dark:ring-white/10 dark:hover:bg-neutral-800"
                   onClick={() => collapse(false)}
                 />

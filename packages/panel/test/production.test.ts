@@ -20,8 +20,8 @@ it("mounts nothing in production", async () => {
   mounted = mountDevtools();
   await mounted.ready;
   expect(mounted.host?.isConnected).toBe(false);
-  expect(mounted.host?.shadowRoot).toBe(null);
-  expect(document.querySelector("wordgard-devtools")).toBe(null);
+  expect(mounted.host?.shadowRoot).toBeNull();
+  expect(document.querySelector("wordgard-devtools")).toBeNull();
 });
 
 it("mounts in production when enabled", async () => {
@@ -36,5 +36,5 @@ it("mounts nothing when disabled", async () => {
   mounted = mountDevtools({ enabled: false });
   await mounted.ready;
   expect(mounted.host?.isConnected).toBe(false);
-  expect(document.querySelector("wordgard-devtools")).toBe(null);
+  expect(document.querySelector("wordgard-devtools")).toBeNull();
 });

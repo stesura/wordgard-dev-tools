@@ -26,7 +26,8 @@ export const Body = ({ store }: { store: PanelStore }) => {
     );
   }
   if (selected == null) return null;
-  // The tabs stay mounted (each keeps what is collapsed and focused); per editor, so switching starts afresh.
+  // The tabs stay mounted (each keeps what is collapsed and focused); per editor, so switching
+  // starts afresh.
   return (
     <Tabs
       value={tab}
