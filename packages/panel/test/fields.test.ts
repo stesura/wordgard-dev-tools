@@ -13,6 +13,7 @@ import {
   type MountedDevtools,
   type Transport,
 } from "../src/index.ts";
+import { item, rightClick, settled, shadow, tab, until } from "./helpers.ts";
 
 let wg: Wordgard | null = null;
 let mounted: MountedDevtools | null = null;
@@ -26,27 +27,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const until = async <T>(get: () => T | null | undefined | false, timeout = 2000): Promise<T> => {
-  const start = performance.now();
-  for (;;) {
-    const value = get();
-    if (value) return value;
-    if (performance.now() - start > timeout) throw new Error("Timed out");
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-};
-
-const shadow = () => {
-  const root = mounted?.host?.shadowRoot;
-  if (!root) throw new Error("No shadow root");
-  return root;
-};
-
 // By its name, without the Log tab's "(recording)" for screen readers.
-const tab = (name: string) =>
-  [...shadow().querySelectorAll<HTMLElement>("[role='tab']")].find(
-    (element) => element.textContent?.replace("(recording)", "") == name
-  );
 const button = (text: string) =>
   [...shadow().querySelectorAll<HTMLButtonElement>("button")].find(
     (element) => element.textContent?.trim() == text
@@ -58,18 +39,15 @@ const pane = () => shadow().querySelector<HTMLElement>("[aria-label='Field']");
 const editorId = () => [...(window.__WORDGARD_DEVTOOLS__?.editors.values() ?? [])][0]?.id ?? 0;
 
 /** Waits until the page tracks the editor's field changes (the panel no longer shows it). */
-const tracking = async () => {
-  const start = performance.now();
-  for (;;) {
-    const reply = await window.__WORDGARD_DEVTOOLS__?.agent?.request({
-      type: "fields",
-      id: editorId(),
-    });
-    if (reply?.ok && reply.value.tracking) return;
-    if (performance.now() - start > 2000) throw new Error("Timed out");
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
+const isTracking = async () => {
+  const reply = await window.__WORDGARD_DEVTOOLS__?.agent?.request({
+    type: "fields",
+    id: editorId(),
+  });
+  return Boolean(reply?.ok && reply.value.tracking);
 };
+
+const tracking = (on = true) => until(async () => (await isTracking()) == on);
 
 const bump = Transaction.Effect.define<number>();
 const counter = GardState.Field.define<number>({
@@ -133,10 +111,7 @@ it("stops tracking when another tab is shown", async () => {
   await setup();
   await tracking();
   (await until(() => tab("State"))).click();
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  const id = [...(window.__WORDGARD_DEVTOOLS__?.editors.values() ?? [])][0]?.id ?? 0;
-  const reply = await window.__WORDGARD_DEVTOOLS__?.agent?.request({ type: "fields", id });
-  expect(reply?.ok && reply.value.tracking).toBe(false);
+  await tracking(false);
 });
 
 it("tracks again when the editor reconnects under the same id", async () => {
@@ -144,28 +119,11 @@ it("tracks again when the editor reconnects under the same id", async () => {
   await tracking();
   editor.dom.remove();
   document.body.append(editor.dom);
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await settled();
+  await tracking();
   editor.dispatch({ effects: bump.of(2) });
   await until(() => row("counter")?.textContent?.startsWith("counter21"));
 });
-
-const item = (text: string) =>
-  [...shadow().querySelectorAll<HTMLElement>("[role='menuitem']")].find(
-    (element) => element.textContent?.trim() == text
-  );
-
-const rightClick = (element: HTMLElement) => {
-  const rect = element.getBoundingClientRect();
-  element.dispatchEvent(
-    new MouseEvent("contextmenu", {
-      bubbles: true,
-      cancelable: true,
-      clientX: rect.left + 4,
-      clientY: rect.top + 4,
-      button: 2,
-    })
-  );
-};
 
 it("logs and copies the value from its context menu", async () => {
   const editor = await setup();
@@ -244,9 +202,8 @@ it("opens no menu without fields", async () => {
       (p) => p.textContent == "No state fields found."
     )
   );
-  rightClick(empty);
   // The browser's own menu, not ours.
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(rightClick(empty)).toBe(true);
   expect(shadow().querySelector("[role='menu']")).toBeNull();
 });
 

@@ -12,7 +12,17 @@ import {
   wordgardDevtools,
   type StructureNode,
 } from "../src/index.ts";
-import { agent, ask, editor, nextMessage, post, pushes, registry } from "./helpers.ts";
+import {
+  agent,
+  ask,
+  delivered,
+  editor,
+  nextMessage,
+  post,
+  pushes,
+  registry,
+  until,
+} from "./helpers.ts";
 
 const editors: Wordgard[] = [];
 
@@ -363,7 +373,7 @@ describe("postMessage", () => {
       true,
     ]);
     window.postMessage({ source: SOURCE, v: PROTOCOL, kind: "detach" }, "*");
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await delivered();
     expect([registry().editors.get(a)?.attached, registry().editors.get(b)?.attached]).toEqual([
       true,
       false,
@@ -379,7 +389,7 @@ describe("postMessage", () => {
     await post({ type: "select", id: registry().editors.get(wg)?.id ?? 0 });
     expect(registry().editors.get(wg)?.attached).toBe(true);
     window.postMessage({ source: SOURCE, v: PROTOCOL, kind: "detach" }, "*");
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await delivered();
     expect(registry().editors.get(wg)?.attached).toBe(false);
     // No more pushes over postMessage.
     let pushed = false;
@@ -387,8 +397,12 @@ describe("postMessage", () => {
       if (event.data?.kind == "push") pushed = true;
     };
     window.addEventListener("message", listen);
+    const { seen, stop } = pushes();
     wg.dom.remove();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await until(() => seen.some((push) => push.type == "editorsChanged"));
+    stop();
+    // A push posted with it would have arrived by now.
+    await delivered();
     window.removeEventListener("message", listen);
     expect(pushed).toBe(false);
   });

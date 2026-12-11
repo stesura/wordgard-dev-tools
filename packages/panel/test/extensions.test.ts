@@ -5,6 +5,7 @@ import { basicSchema } from "wordgard/schema";
 import { GardState } from "wordgard/state";
 import { wordgardDevtools } from "@stesura/wordgard-dev-tools";
 import { mountDevtools, type MountedDevtools } from "../src/index.ts";
+import { item, rightClick, shadow, tab, until } from "./helpers.ts";
 
 let wg: Wordgard | null = null;
 let mounted: MountedDevtools | null = null;
@@ -18,25 +19,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const until = async <T>(get: () => T | null | undefined | false, timeout = 2000): Promise<T> => {
-  const start = performance.now();
-  for (;;) {
-    const value = get();
-    if (value) return value;
-    if (performance.now() - start > timeout) throw new Error("Timed out");
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-};
-
-const shadow = () => {
-  const root = mounted?.host?.shadowRoot;
-  if (!root) throw new Error("No shadow root");
-  return root;
-};
-const tab = (name: string) =>
-  [...shadow().querySelectorAll<HTMLElement>("[role='tab']")].find(
-    (element) => element.textContent?.replace("(recording)", "") == name
-  );
 const tree = () => shadow().querySelector<HTMLElement>("[role='tree'][aria-label='Extensions']");
 const row = (text: string) =>
   [...(tree()?.querySelectorAll<HTMLElement>("[data-extension]") ?? [])].find((element) =>
@@ -135,24 +117,6 @@ it("moves through the tree with the keys", async () => {
   await until(() => !tree()?.querySelector("[aria-selected='true']"));
   expect(pane()?.textContent).toContain("Select an extension");
 });
-
-const item = (text: string) =>
-  [...shadow().querySelectorAll<HTMLElement>("[role='menuitem']")].find(
-    (element) => element.textContent?.trim() == text
-  );
-
-const rightClick = (element: HTMLElement) => {
-  const rect = element.getBoundingClientRect();
-  element.dispatchEvent(
-    new MouseEvent("contextmenu", {
-      bubbles: true,
-      cancelable: true,
-      clientX: rect.left + 4,
-      clientY: rect.top + 4,
-      button: 2,
-    })
-  );
-};
 
 const keysButton = () =>
   shadow().querySelector<HTMLButtonElement>("button[aria-label='Key bindings']");

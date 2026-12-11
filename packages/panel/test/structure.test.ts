@@ -11,6 +11,7 @@ import {
   type MountedDevtools,
   type Transport,
 } from "../src/index.ts";
+import { settled, shadow, tab, until } from "./helpers.ts";
 
 // Heading 0–7 ("Title" 1–6), Paragraph 7–19 ("Alpha " 8–14, "bold" 14–18), Paragraph 19–25.
 const doc = "<h1>Title</h1><p>Alpha <strong>bold</strong></p><p>Beta</p>";
@@ -27,28 +28,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const until = async <T>(get: () => T | null | undefined | false, timeout = 2000): Promise<T> => {
-  const start = performance.now();
-  for (;;) {
-    const value = get();
-    if (value) return value;
-    if (performance.now() - start > timeout) throw new Error("Timed out");
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-};
-
-const shadow = () => {
-  const root = mounted?.host?.shadowRoot;
-  if (!root) throw new Error("No shadow root");
-  return root;
-};
-
 const structure = () => shadow().querySelector<HTMLElement>("[aria-label='Document structure']");
 const box = (path: string) => structure()?.querySelector<HTMLElement>(`[data-path='${path}']`);
-const tab = (name: string) =>
-  [...shadow().querySelectorAll<HTMLElement>("[role='tab']")].find(
-    (element) => element.textContent == name
-  );
 const pane = () =>
   shadow().querySelector<HTMLElement>(
     "[data-slot='tabs-content']:not([hidden]) [aria-label='Node']"
@@ -121,7 +102,7 @@ it("outlines a clicked box's node in the page and shows it, not a hovered one", 
   await setup();
   const strong = await showStructure();
   await userEvent.hover(strong);
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await settled();
   expect(document.querySelector("[data-wordgard-devtools-overlay]")).toBeNull();
   strong.click();
   await until(
@@ -158,7 +139,7 @@ it("shows a pick in the Structure, whichever tab is open, outlined in the page",
   await until(() => box("1.1")?.getAttribute("aria-selected") == "true");
   await until(() => pane()?.textContent?.includes('text"bold"'));
   // The picker's outline went with the click: the selected node's stays.
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await settled();
   expect(document.querySelector("[data-wordgard-devtools-overlay]")?.textContent).toBe("Text");
 });
 
@@ -196,7 +177,7 @@ it("loads the structure only while its tab is shown", async () => {
   const loaded = counts.structure;
   (await until(() => tab("State"))).click();
   editor.dispatch({ changes: { from: 1, insert: [Leaf.text("A ")] } });
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await settled();
   expect(counts.structure).toBe(loaded);
   await showStructure();
   await until(() => box("0")?.textContent?.includes("0–9"));
@@ -658,7 +639,7 @@ it("shows decorations when asked, and follows the selection", async () => {
   await until(() => !structure()?.querySelector("[data-widget]"));
   const before = asked;
   editor.dispatch({ selection: { anchor: 2 } });
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await settled();
   expect(asked).toBe(before);
 });
 

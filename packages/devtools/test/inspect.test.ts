@@ -4,7 +4,7 @@ import { Leaf } from "wordgard/doc";
 import { Wordgard } from "wordgard/editor";
 import { PROTOCOL, SOURCE, wordgardDevtools, type Push } from "../src/index.ts";
 import { agentReading } from "../src/reads.ts";
-import { agent, ask, editor, registry } from "./helpers.ts";
+import { agent, ask, delivered, editor, frame, registry, until } from "./helpers.ts";
 
 const editors: Wordgard[] = [];
 const extra: Element[] = [];
@@ -34,8 +34,6 @@ const nextPush = (type: Push["type"]) =>
       resolve(push);
     });
   });
-
-const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 
 it("outlines a block node with its element's box, outside the editor", async () => {
   const wg = open(wordgardDevtools());
@@ -130,8 +128,7 @@ it("picks the node under the pointer without moving the caret", async () => {
   const strong = wg.contentDOM.querySelector("strong");
   if (!strong) throw new Error("No strong element");
   await userEvent.hover(strong);
-  await settle();
-  expect(overlay()?.textContent).toBe("Text");
+  await until(() => overlay()?.textContent == "Text");
   const picked = nextPush("picked");
   await userEvent.click(strong);
   expect(await picked).toEqual({ type: "picked", id: idOf(wg), path: [1, 1] });
@@ -140,8 +137,7 @@ it("picks the node under the pointer without moving the caret", async () => {
   expect(overlay()).toBeNull();
   // Picking is over: a click selects again.
   await userEvent.click(strong);
-  await settle();
-  expect(transactions.length).toBeGreaterThan(0);
+  await until(() => transactions.length > 0);
 });
 
 it("picks a block from its padding", async () => {
@@ -179,8 +175,7 @@ it("cancels on Escape", async () => {
   const text = wg.contentDOM.querySelector("p");
   if (!text) throw new Error("No paragraph");
   await userEvent.click(text);
-  await settle();
-  expect(wg.state.selection).not.toBe(before);
+  await until(() => wg.state.selection != before);
 });
 
 it("stops picking when the extension's panel goes away", async () => {
@@ -188,14 +183,13 @@ it("stops picking when the extension's panel goes away", async () => {
   await ask({ type: "pick", on: true });
   await ask({ type: "highlight", id: idOf(wg), path: [1] });
   window.postMessage({ source: SOURCE, v: PROTOCOL, kind: "detach" }, "*");
-  await settle();
+  await delivered();
   expect(overlay()).toBeNull();
   const before = wg.state.selection;
   const text = wg.contentDOM.querySelector("p");
   if (!text) throw new Error("No paragraph");
   await userEvent.click(text);
-  await settle();
-  expect(wg.state.selection).not.toBe(before);
+  await until(() => wg.state.selection != before);
 });
 
 it("picks the text leaf at its very first pixel", async () => {
@@ -203,11 +197,15 @@ it("picks the text leaf at its very first pixel", async () => {
   await ask({ type: "pick", on: true });
   const strong = wg.contentDOM.querySelector("strong");
   if (!strong) throw new Error("No strong element");
+  const heading = wg.nodeDOM(0);
+  if (!(heading instanceof HTMLElement)) throw new Error("No heading element");
   const { height } = strong.getBoundingClientRect();
   for (const x of [0, 1, 2]) {
+    // Off it first: each hover must outline it afresh.
+    await userEvent.hover(heading);
+    await until(() => overlay() && overlay()?.textContent != "Text");
     await userEvent.hover(strong, { position: { x, y: height / 2 } });
-    await settle();
-    expect(overlay()?.textContent).toBe("Text");
+    await until(() => overlay()?.textContent == "Text");
   }
 });
 
@@ -222,7 +220,7 @@ it("leaves an editor's chrome outside its content alone", async () => {
     if (push.type == "picked") picked = true;
   });
   await userEvent.click(wg.dom, { position: { x: 5, y: 5 } });
-  await settle();
+  await frame();
   stop();
   expect(reached).toBe(true);
   expect(picked).toBe(false);
@@ -245,7 +243,8 @@ it("keeps a clicked node's outline while the pointer moves off the editors in pi
   await ask({ type: "pick", on: true });
   await ask({ type: "highlight", id: idOf(wg), path: [1] });
   await userEvent.hover(button);
-  await settle();
+  // The move is handled at once; a frame lets the outline re-measure too.
+  await frame();
   expect(overlay()?.textContent).toBe("Paragraph");
 });
 

@@ -4,6 +4,7 @@ import { basicSchema } from "wordgard/schema";
 import { Paragraph, Strong } from "wordgard/types";
 import { wordgardDevtools } from "@stesura/wordgard-dev-tools";
 import { mountDevtools, type MountedDevtools } from "../src/index.ts";
+import { shadow, until } from "./helpers.ts";
 
 let wg: Wordgard | null = null;
 let mounted: MountedDevtools | null = null;
@@ -15,22 +16,6 @@ afterEach(() => {
   wg = null;
   localStorage.clear();
 });
-
-const until = async <T>(get: () => T | null | undefined | false, timeout = 2000): Promise<T> => {
-  const start = performance.now();
-  for (;;) {
-    const value = get();
-    if (value) return value;
-    if (performance.now() - start > timeout) throw new Error("Timed out");
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-};
-
-const shadow = () => {
-  const root = mounted?.host?.shadowRoot;
-  if (!root) throw new Error("No shadow root");
-  return root;
-};
 
 const badge = Widget.define<string>({ render: (value) => document.createTextNode(value) });
 

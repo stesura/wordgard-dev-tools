@@ -9,6 +9,7 @@ import {
   type MountedDevtools,
   type Transport,
 } from "../src/index.ts";
+import { shadow, tab, until } from "./helpers.ts";
 
 // "<h1>Title</h1><p>Alpha</p>": the heading 0–7, the paragraph 7–14.
 const doc = "<h1>Title</h1><p>Alpha</p>";
@@ -24,25 +25,6 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const until = async <T>(get: () => T | null | undefined | false, timeout = 2000): Promise<T> => {
-  const start = performance.now();
-  for (;;) {
-    const value = get();
-    if (value) return value;
-    if (performance.now() - start > timeout) throw new Error("Timed out");
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-};
-
-const shadow = () => {
-  const root = mounted?.host?.shadowRoot;
-  if (!root) throw new Error("No shadow root");
-  return root;
-};
-const tab = (name: string) =>
-  [...shadow().querySelectorAll<HTMLElement>("[role='tab']")].find(
-    (element) => element.textContent?.replace("(recording)", "") == name
-  );
 const button = (text: string) =>
   [...shadow().querySelectorAll<HTMLButtonElement>("button")].find(
     (element) => element.textContent?.trim() == text

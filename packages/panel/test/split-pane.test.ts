@@ -4,6 +4,7 @@ import { Wordgard } from "wordgard/editor";
 import { basicSchema } from "wordgard/schema";
 import { wordgardDevtools } from "@stesura/wordgard-dev-tools";
 import { mountDevtools, type MountedDevtools } from "../src/index.ts";
+import { settled, shadow, tab, until } from "./helpers.ts";
 
 let wg: Wordgard | null = null;
 let mounted: MountedDevtools | null = null;
@@ -15,22 +16,6 @@ afterEach(() => {
   wg = null;
   localStorage.clear();
 });
-
-const until = async <T>(get: () => T | null | undefined | false, timeout = 2000): Promise<T> => {
-  const start = performance.now();
-  for (;;) {
-    const value = get();
-    if (value) return value;
-    if (performance.now() - start > timeout) throw new Error("Timed out");
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-};
-
-const shadow = () => {
-  const root = mounted?.host?.shadowRoot;
-  if (!root) throw new Error("No shadow root");
-  return root;
-};
 
 it("resizes the side pane, which never collapses, and keeps its size", async () => {
   wg = Wordgard.create({
@@ -69,10 +54,6 @@ it("keeps a wide tab's content mounted when tabs switch", async () => {
     });
     mounted = mountDevtools();
     await mounted.ready;
-    const tab = (name: string) =>
-      [...shadow().querySelectorAll<HTMLElement>("[role='tab']")].find(
-        (e) => e.textContent == name
-      );
     const structure = await until(() =>
       shadow().querySelector<HTMLElement>("[aria-label='Document structure']")
     );
@@ -83,7 +64,7 @@ it("keeps a wide tab's content mounted when tabs switch", async () => {
     tab("State")?.click();
     await until(() => shadow().querySelector("[aria-label='State'] [data-line]"));
     tab("Structure")?.click();
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await settled();
     expect(shadow().querySelector("[aria-label='Document structure']")).toBe(structure);
   } finally {
     await page.viewport(414, 896);

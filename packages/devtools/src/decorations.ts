@@ -130,6 +130,24 @@ export const selectorText = (selector: unknown) => {
 const sideLabel = (side: number) =>
   side >= AFTER ? "after" : side < 0 ? `before (${side})` : side > 0 ? `after (${side})` : "0";
 
+type AddDetail = (label: string, text: string | null) => void;
+
+const widgetDetails = (value: object, add: AddDetail) => {
+  if (!("widget" in value) || !isWidget(value.widget)) return;
+  const { widget } = value;
+  add("param", "value" in widget ? preview(widget.value) : null);
+  if ("trackMode" in value)
+    add("track", value.trackMode == null ? "never deleted" : String(value.trackMode));
+};
+
+const scopeText = (scope: number) =>
+  SCOPES.filter(([bit]) => scope & bit)
+    .map(([, name]) => name)
+    .join(", ") || null;
+
+const inclusiveText = (start: unknown, end: unknown) =>
+  [start && "start", end && "end"].filter(Boolean).join(", ") || null;
+
 /** What a decoration adds, from its (internal) fields. */
 const detailsOf = (
   value: unknown,
@@ -138,15 +156,10 @@ const detailsOf = (
 ) => {
   const details: [string, string][] = [];
   if (typeof value != "object" || value == null) return details;
-  const add = (label: string, text: string | null) => {
+  const add: AddDetail = (label, text) => {
     if (text != null) details.push([label, truncate(text, 200)]);
   };
-  if (kind == "widget" && "widget" in value && isWidget(value.widget)) {
-    const { widget } = value;
-    add("param", "value" in widget ? preview(widget.value) : null);
-    if ("trackMode" in value)
-      add("track", value.trackMode == null ? "never deleted" : String(value.trackMode));
-  }
+  if (kind == "widget") widgetDetails(value, add);
   if ("attrs" in value)
     add(
       "attributes",
@@ -162,19 +175,9 @@ const detailsOf = (
   if ("rank" in value && typeof value.rank == "number") add("rank", String(value.rank));
   if ("spanning" in value) add("spanning", String(value.spanning));
   if ("query" in value && value.query != null) add("query", describe(value.query));
-  if ("scope" in value && typeof value.scope == "number") {
-    const scope = value.scope;
-    add(
-      "scope",
-      SCOPES.filter(([bit]) => scope & bit)
-        .map(([, name]) => name)
-        .join(", ") || null
-    );
-  }
-  if ("inclusiveStart" in value && "inclusiveEnd" in value) {
-    const ends = [value.inclusiveStart && "start", value.inclusiveEnd && "end"].filter(Boolean);
-    if (ends.length) add("inclusive", ends.join(", "));
-  }
+  if ("scope" in value && typeof value.scope == "number") add("scope", scopeText(value.scope));
+  if ("inclusiveStart" in value && "inclusiveEnd" in value)
+    add("inclusive", inclusiveText(value.inclusiveStart, value.inclusiveEnd));
   return details;
 };
 
@@ -255,21 +258,28 @@ export const decorations = (state: GardState): DecorationsInfo => {
     if (!walked) return;
     room -= walked.items.length;
     walked.items.forEach((item, i) =>
-      list.push(info(state, describe, index, i, source.kind, item))
+      list.push(info({ state, describe, source: index, index: i, sourceKind: source.kind, item }))
     );
   });
   noteShapes(list);
   return { sources, decorations: list };
 };
 
-const info = (
-  state: GardState,
-  describe: (query: unknown) => string | null,
-  source: number,
-  index: number,
-  sourceKind: "point" | "range",
-  { from, to, side, value }: SetItem
-): DecorationInfo => {
+const info = ({
+  state,
+  describe,
+  source,
+  index,
+  sourceKind,
+  item: { from, to, side, value },
+}: {
+  state: GardState;
+  describe: (query: unknown) => string | null;
+  source: number;
+  index: number;
+  sourceKind: "point" | "range";
+  item: SetItem;
+}): DecorationInfo => {
   const kind = kindOf(value);
   const at = resolved(state.doc, from);
   const base = {

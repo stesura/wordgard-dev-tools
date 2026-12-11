@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { keepRowInView, useRows } from "../use-rows.ts";
 
 const ROW = 20;
@@ -15,15 +15,15 @@ afterEach(() => {
   host = null;
 });
 
-const until = async <T,>(get: () => T | null | undefined | false, timeout = 2000): Promise<T> => {
-  const start = performance.now();
-  for (;;) {
-    const value = get();
-    if (value) return value;
-    if (performance.now() - start > timeout) throw new Error("Timed out");
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-};
+const until = <T,>(get: () => T | null | undefined | false) =>
+  vi.waitFor(
+    () => {
+      const value = get();
+      if (!value) throw new Error("Timed out");
+      return value;
+    },
+    { timeout: 2000, interval: 10 }
+  );
 
 // A 100 px scroller over `count` rows of 20 px, below a header row when `margin` is set.
 const List = ({ count, margin }: { count: number; margin: number }) => {

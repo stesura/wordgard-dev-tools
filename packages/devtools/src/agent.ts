@@ -93,22 +93,39 @@ const createConsoleGlobals = (): ConsoleGlobals => {
   };
 };
 
-const createHandlers = (
-  registry: Registry,
-  s: typeof Serialisers,
-  schema: typeof Schema,
-  view: typeof View,
-  decorations: typeof Decorations,
-  extensions: typeof Extensions,
-  tags: typeof Tags,
-  keymap: typeof Keymap,
-  repro: typeof Repro,
-  inspector: Inspect.Inspector,
-  recorder: Log.Recorder,
-  tracker: Fields.FieldTracker,
-  select: (client: Client, id: number | null) => void,
-  globals: ConsoleGlobals
-): Handlers => {
+type HandlerDeps = {
+  registry: Registry;
+  s: typeof Serialisers;
+  schema: typeof Schema;
+  view: typeof View;
+  decorations: typeof Decorations;
+  extensions: typeof Extensions;
+  tags: typeof Tags;
+  keymap: typeof Keymap;
+  repro: typeof Repro;
+  inspector: Inspect.Inspector;
+  recorder: Log.Recorder;
+  tracker: Fields.FieldTracker;
+  select: (client: Client, id: number | null) => void;
+  globals: ConsoleGlobals;
+};
+
+const createHandlers = ({
+  registry,
+  s,
+  schema,
+  view,
+  decorations,
+  extensions,
+  tags,
+  keymap,
+  repro,
+  inspector,
+  recorder,
+  tracker,
+  select,
+  globals,
+}: HandlerDeps): Handlers => {
   const entry = (id: number) => {
     for (const e of registry.editors.values()) if (e.id == id) return e;
     throw new Error(`No editor with id ${id}`);
@@ -400,7 +417,7 @@ export const createAgent = (registry: Registry): Agent => {
         const logged = log.createRecorder(registry, push);
         recorder = logged;
         tracker = fields.createFieldTracker(registry, logged.indexOf);
-        return createHandlers(
+        return createHandlers({
           registry,
           s,
           schema,
@@ -411,11 +428,11 @@ export const createAgent = (registry: Registry): Agent => {
           keymap,
           repro,
           inspector,
-          logged,
+          recorder: logged,
           tracker,
           select,
-          globals
-        );
+          globals,
+        });
       },
       (e) => {
         handlers = null;

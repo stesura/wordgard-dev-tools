@@ -1,5 +1,5 @@
 // The store against a slow fake agent, as the extension's transport will be.
-import { afterEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { EditorInfo, Push, Request, RequestType, Results } from "@stesura/wordgard-dev-tools";
 import { createPanelStore, type Change } from "../panel-store.ts";
 import type { Transport } from "../../transport.ts";
@@ -103,6 +103,7 @@ const fakeAgent = (ids: number[], delay = 20) => {
   const transport: Transport = {
     send: (request) => {
       return new Promise((resolve, reject) =>
+        // eslint-disable-next-line no-restricted-syntax -- the agent's latency, on fake timers
         setTimeout(() => {
           try {
             resolve(answer(request));
@@ -143,15 +144,25 @@ const fakeAgent = (ids: number[], delay = 20) => {
   };
 };
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 150));
+// The fake agent's delays and the store's frames run on fake timers: `settle` runs them all.
+const settle = () => vi.runAllTimersAsync();
 
-afterEach(() => localStorage.clear());
+beforeEach(() => {
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"],
+  });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  localStorage.clear();
+});
 
 it("restores the tab and the editor, by name, after a reload", async () => {
   const before = createPanelStore(fakeAgent([1, 2]).transport);
   const stopBefore = before.start();
   await settle();
-  await before.select(2);
+  await Promise.all([before.select(2), settle()]);
   before.setTab("schema");
   stopBefore();
   // A reload: new ids, same names.
@@ -203,7 +214,7 @@ it("follows the chosen editor when it comes back", async () => {
   const stop = store.start();
   await settle();
   expect(store.state.get().selected).toBe(1);
-  await store.select(2);
+  await Promise.all([store.select(2), settle()]);
   agent.remove(2);
   await settle();
   expect(store.state.get().selected).toBe(1);
@@ -219,7 +230,7 @@ it("follows the chosen editor's name when it is remounted as a new instance", as
   const store = createPanelStore(agent.transport);
   const stop = store.start();
   await settle();
-  await store.select(2);
+  await Promise.all([store.select(2), settle()]);
   agent.remove(2);
   await settle();
   agent.add(3, "e2");
@@ -283,7 +294,6 @@ it("detaches while paused, and attaches again on resume", async () => {
 });
 
 const CHANGES: Change[] = ["state", "config", "log", "doc"];
-const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 const listen = (store: ReturnType<typeof createPanelStore>) => {
   const heard: string[] = [];
@@ -316,7 +326,7 @@ it("tells each change once per frame, in order: doc, log, config, state", async 
   agent.push({ type: "logChanged", id: 1, end: 2 });
   // Coalesced: nothing until the next frame.
   expect(heard).toEqual([]);
-  await nextFrame();
+  vi.advanceTimersToNextFrame();
   expect(heard).toEqual(["doc:1", "log:1", "config:1", "state:1"]);
   await settle();
   expect(agent.selections()).toBe(selections + 1);

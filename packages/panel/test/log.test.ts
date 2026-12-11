@@ -13,6 +13,7 @@ import {
 } from "../src/index.ts";
 // The rows' height, and the sticky column header's.
 import { ROW } from "../src/tabs/log/log-rows.tsx";
+import { settled, shadow, tab, until } from "./helpers.ts";
 
 const doc = "<h1>Title</h1><p>Alpha</p>";
 
@@ -27,27 +28,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-const until = async <T>(get: () => T | null | undefined | false, timeout = 2000): Promise<T> => {
-  const start = performance.now();
-  for (;;) {
-    const value = get();
-    if (value) return value;
-    if (performance.now() - start > timeout) throw new Error("Timed out");
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-};
-
-const shadow = () => {
-  const root = mounted?.host?.shadowRoot;
-  if (!root) throw new Error("No shadow root");
-  return root;
-};
-
 // By its name, without the Log tab's "(recording)" for screen readers.
-const tab = (name: string) =>
-  [...shadow().querySelectorAll<HTMLElement>("[role='tab']")].find(
-    (element) => element.textContent?.replace("(recording)", "") == name
-  );
 const button = (text: string) =>
   [...shadow().querySelectorAll<HTMLButtonElement>("button")].find(
     (element) => element.textContent?.trim() == text
@@ -111,7 +92,7 @@ it("records transactions while recording, with their timing", async () => {
   button("Pause")?.click();
   await until(() => button("Record"));
   type(editor, "c");
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await settled();
   expect(rows()).toHaveLength(2);
 });
 
@@ -209,7 +190,7 @@ it("doesn't load while another tab is shown", async () => {
   (await until(() => tab("State"))).click();
   sent.length = 0;
   type(editor, "a");
-  await new Promise((resolve) => setTimeout(resolve, 100));
+  await settled();
   expect(sent.filter((r) => r.type == "log")).toEqual([]);
   (await until(() => tab("Log"))).click();
   await until(() => rows().length == 1);
@@ -642,11 +623,14 @@ it("follows new rows while scrolled to the bottom, and stays put once scrolled u
   await followed(scroller);
   const newest = newestDrawn();
 
+  const scrolled = new Promise((resolve) =>
+    scroller.addEventListener("scroll", resolve, { once: true })
+  );
   scroller.scrollTop = 0;
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await scrolled;
   for (let n = 0; n < 5; n++) type(editor, "y");
   await until(() => scroller.scrollHeight >= 86 * ROW);
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await settled();
   expect(scroller.scrollTop).toBe(0);
   const oldest = drawnRow(oldestDrawn());
   expect(oldest && inView(oldest, scroller)).toBe(true);

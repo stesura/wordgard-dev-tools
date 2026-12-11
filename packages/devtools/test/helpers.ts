@@ -79,3 +79,39 @@ export const nextMessage = (kind: string) =>
     };
     window.addEventListener("message", listen);
   });
+
+type Maybe<T> = T | null | undefined | false;
+
+/**
+ * Resolves with `get()` once it is truthy; throws after `timeout` ms. A plain poll: under parallel
+ * browser runs `vi.waitFor` stalled some tests past their timeout.
+ */
+export const until = async <T>(
+  get: () => Maybe<T> | Promise<Maybe<T>>,
+  timeout = 2000
+): Promise<T> => {
+  const start = performance.now();
+  for (;;) {
+    const value = await get();
+    if (value) return value;
+    if (performance.now() - start > timeout) throw new Error("Timed out");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+};
+
+/** The next animation frame. */
+export const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+let markers = 0;
+/** Resolves once every message posted before it has arrived: messages arrive in order. */
+export const delivered = () =>
+  new Promise<void>((resolve) => {
+    const marker = ++markers;
+    const listen = (event: MessageEvent) => {
+      if (event.data?.marker !== marker) return;
+      window.removeEventListener("message", listen);
+      resolve();
+    };
+    window.addEventListener("message", listen);
+    window.postMessage({ marker }, "*");
+  });
