@@ -117,6 +117,34 @@ then, npm refuses the install. Keep Wordgard on the minor the devtools support, 
 If a Wordgard patch release breaks the devtools, they turn themselves off with one console
 warning; your editor keeps working.
 
+#### Editors you can't configure
+
+When an editor's config isn't yours to change (a library builds it, or you're debugging a page),
+`attachDevtools()` finds the editors on the page with `Wordgard.findFromDOM` and appends the
+plugin to each one that doesn't have it:
+
+```ts
+import { attachDevtools } from "@stesura/wordgard-dev-tools";
+
+attachDevtools(); // every editor on the page
+attachDevtools(container, { fields: { wordCount } }); // the editors under container
+```
+
+It takes the plugin's options except `name` (editors show by their `aria-label`, then
+`editor #n`), and returns the editors it attached. It's off in production builds, like the
+plugin. It works with these limits:
+
+- It finds only editors that exist when you call it. Call it again for editors created later.
+- It finds only editors built by the same `wordgard` copy as the devtools.
+- The Log and the Fields tab's history start when the editor is attached.
+- Appending the plugin dispatches a configuration-only transaction, kept out of undo history,
+  that your transaction listeners see.
+- It needs a Wordgard with `Wordgard.findFromDOM` (after 0.7.0). With an older one, it warns in
+  the console and does nothing.
+
+Prefer the plugin when you can add it: it names the editor and sees it from its first
+transaction.
+
 ### 2. Mount the panel
 
 ```ts

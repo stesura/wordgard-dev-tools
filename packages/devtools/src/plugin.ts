@@ -1,6 +1,7 @@
 import type { Wordgard } from "wordgard/editor";
 import * as wordgardEditor from "wordgard/editor";
 import type { GardState, Transaction } from "wordgard/state";
+import * as wordgardState from "wordgard/state";
 import { isProduction } from "./production.ts";
 import { ensureRegistry } from "./ensure-registry.ts";
 import { currentRegistry, type NamedExtensions, type NamedFields } from "./registry.ts";
@@ -127,4 +128,54 @@ export const wordgardDevtools = (options: DevtoolsOptions = {}): GardState.Exten
     fail(e);
     return [];
   }
+};
+
+// Editors `attachDevtools` appended the plugin to: it stays in their configuration.
+const appended = new WeakSet<Wordgard>();
+
+/**
+ * Registers the editors already on the page (or under `root`) that don't have the plugin, by
+ * appending `wordgardDevtools(options)` to their configuration. For editors you can't configure,
+ * from the console or a debug hook. Finds only editors of this copy's `wordgard`
+ * (`Wordgard.findFromDOM`). Returns the editors it appended the plugin to.
+ */
+export const attachDevtools = (
+  root: ParentNode = document,
+  options: Omit<DevtoolsOptions, "name"> = {}
+): Wordgard[] => {
+  if (failed || !(options.enabled ?? !isProduction())) return [];
+  const attached: Wordgard[] = [];
+  const { findFromDOM } = wordgardEditor.Wordgard;
+  // Wordgard 0.7.0 doesn't have it: say so, without turning the devtools off.
+  if (typeof findFromDOM != "function") {
+    console.warn("Wordgard DevTools: attachDevtools needs a Wordgard with Wordgard.findFromDOM.");
+    return [];
+  }
+  guard(() => {
+    const found = new Set<Wordgard>();
+    // `findFromDOM` takes the editor's outer element, a custom element whose tag name varies
+    // (`wordgard-editor-n` with several copies): reach it from the content element.
+    for (const content of root.querySelectorAll("wg-content")) {
+      for (let at = content.parentElement; at; at = at.parentElement) {
+        const wg = findFromDOM(at);
+        if (wg) {
+          found.add(wg);
+          break;
+        }
+      }
+    }
+    const known = ensureRegistry()?.editors;
+    if (!known) return;
+    for (const wg of found) {
+      if (known.has(wg) || appended.has(wg)) continue;
+      appended.add(wg);
+      wg.dispatch({
+        effects: wordgardState.GardState.appendConfig.of(wordgardDevtools(options)),
+        annotations: wordgardState.Transaction.addToHistory.of(false),
+      });
+      // Wordgard connects the plugin after the update: it registers then.
+      attached.push(wg);
+    }
+  })();
+  return attached;
 };

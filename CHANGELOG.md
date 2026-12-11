@@ -1,5 +1,9 @@
 ## Unreleased
 
+### New features
+
+`attachDevtools(root?, options?)` registers the editors on the page that don't have the plugin, found with `Wordgard.findFromDOM` (a Wordgard after 0.7.0), by appending `wordgardDevtools(options)` to their configuration.
+
 ### Bug fixes
 
 With a Wordgard that calls `connect` on a plugin added to a connected editor (after 0.7.0), an editor whose devtools plugin a reconfigure removed stayed in the panel.

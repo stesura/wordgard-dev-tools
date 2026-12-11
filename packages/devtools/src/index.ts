@@ -1,4 +1,4 @@
-export { wordgardDevtools, type DevtoolsOptions } from "./plugin.ts";
+export { attachDevtools, wordgardDevtools, type DevtoolsOptions } from "./plugin.ts";
 export { isProduction } from "./production.ts";
 export { ensureRegistry } from "./ensure-registry.ts";
 export {

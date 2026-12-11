@@ -125,7 +125,9 @@ the plugin adds nothing, the panel mounts and downloads nothing.
 
 - An editor missing from the picker: its config lacks `wordgardDevtools()`, it isn't connected
   (not in the page), it's a production build, or the devtools turned themselves off (look for
-  their console warning).
+  their console warning). For an editor whose config the app can't change (a library builds it),
+  `attachDevtools()` from `@stesura/wordgard-dev-tools` appends the plugin to the editors on the
+  page that lack it (needs a Wordgard with `Wordgard.findFromDOM`, after 0.7.0).
 - In the page's console, `$wg` is the editor the panel shows, `$tr` the transaction selected in
   the Log.
 - Log tab: press Record, reproduce, then "Copy as repro" for a Node script that replays the
