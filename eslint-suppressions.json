@@ -12,21 +12,6 @@
       "count": 1
     }
   },
-  "packages/devtools/src/flushes.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "packages/devtools/src/schema.ts": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
-  "packages/devtools/src/tags.ts": {
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
   "packages/devtools/test/inspect.test.ts": {
     "no-restricted-syntax": {
       "count": 1

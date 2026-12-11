@@ -5,13 +5,13 @@ import * as wordgardState from "wordgard/state";
 import { sourcesOf } from "./decorations.ts";
 import { fieldsOf } from "./fields.ts";
 import {
+  DEFAULT,
+  classify,
   compartmentOf,
-  facetExtensions,
-  fieldProvides,
-  isDerived,
+  inside,
   isField,
-  precedenceOf,
   providerOf,
+  type Provider,
 } from "./internals.ts";
 import {
   PRECEDENCES,
@@ -32,7 +32,6 @@ import { tagFacets } from "./tags.ts";
 
 /** Rows sent per request. */
 export const EXTENSIONS = 5000;
-const DEFAULT = 2;
 
 /** The app's names: `wordgardDevtools({fields, names})`. */
 export type Labels = Pick<Entry, "fields" | "names">;
@@ -126,64 +125,6 @@ const compartmentNumber = numbered();
 const derivedNumber = numbered();
 
 const precedence = (prec: number): Precedence => PRECEDENCES[prec] ?? "default";
-
-type Provider = NonNullable<ReturnType<typeof providerOf>>;
-
-/** What an extension is, with what each kind's row reads. */
-type Classified =
-  | { kind: "group"; items: unknown[] }
-  | ({ kind: "compartment" } & NonNullable<ReturnType<typeof compartmentOf>>)
-  | ({ kind: "precedence" } & NonNullable<ReturnType<typeof precedenceOf>>)
-  | { kind: "field"; field: GardState.Field<unknown> }
-  | { kind: "derived field"; field: GardState.Field.Derived<unknown> }
-  | { kind: "facet"; provider: Provider }
-  | { kind: "object"; object: object; extension: unknown }
-  | { kind: "unknown" };
-
-// Derived fields before objects: their `extension` getter returns the field itself.
-const classify = (ext: unknown): Classified => {
-  if (Array.isArray(ext)) return { kind: "group", items: ext };
-  const compartment = compartmentOf(ext);
-  if (compartment) return { kind: "compartment", ...compartment };
-  const wrapped = precedenceOf(ext);
-  if (wrapped) return { kind: "precedence", ...wrapped };
-  if (isField(ext)) return { kind: "field", field: ext };
-  if (isDerived(ext)) return { kind: "derived field", field: ext };
-  const provider = providerOf(ext);
-  if (provider) return { kind: "facet", provider };
-  if (isObject(ext) && "extension" in ext && ext.extension)
-    return { kind: "object", object: ext, extension: ext.extension };
-  return { kind: "unknown" };
-};
-
-/**
- * The one extension Wordgard walks inside another (a group's items aside), at which precedence,
- * and its walk path's step; null when there's none.
- */
-const inside = (
-  c: Classified,
-  state: GardState,
-  prec: number
-): { content: unknown; prec: number; step: string } | null => {
-  switch (c.kind) {
-    case "compartment":
-      return { content: c.compartment.get(state) ?? c.inner, prec, step: "c" };
-    case "precedence":
-      return { content: c.inner, prec: c.prec, step: "c" };
-    case "field": {
-      const provides = fieldProvides(c.field);
-      return provides ? { content: provides, prec, step: "p" } : null;
-    }
-    case "facet": {
-      const enabled = facetExtensions(c.provider.facet);
-      return enabled ? { content: enabled, prec: DEFAULT, step: "e" } : null;
-    }
-    case "object":
-      return { content: c.extension, prec, step: "x" };
-    default:
-      return null;
-  }
-};
 
 /**
  * Which occurrence of each extension Wordgard keeps: its highest precedence, the first at that

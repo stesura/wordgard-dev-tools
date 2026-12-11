@@ -11,7 +11,7 @@ import { SplitPane, type SplitKind } from "#components/split-pane";
 import { keepRowInView, useRows } from "#hooks/use-rows.ts";
 import { centreRow } from "#lib/dom.ts";
 import { createMenuAnchor } from "#lib/menu-anchor.ts";
-import { asJSON, persistent } from "#stores/persistent.ts";
+import { persistentFlag } from "#stores/persistent.ts";
 import { KeyboardIcon, PlusCircleIcon } from "#icons";
 import { Tip } from "#components/tip";
 import { GuidePopover } from "#components/guide-popover";
@@ -31,7 +31,8 @@ import {
 import { ExtensionMenu, type ExtensionTarget } from "./extension-menu.tsx";
 import { ExtensionPane, Row } from "./extension-views.tsx";
 import { ROW } from "#components/tree-row";
-import { toggled, treeKey } from "#lib/tree.ts";
+import { toggled } from "#lib/sets.ts";
+import { treeKey } from "#lib/tree.ts";
 import { createExtensionsSource } from "./extensions-source.ts";
 import { createKeymapSource } from "./keymap-source.ts";
 import { KeymapPane } from "./keymap-pane.tsx";
@@ -43,6 +44,14 @@ const KEYS_SPLIT: SplitKind = {
   defaults: { horizontal: 440, vertical: 240 },
   min: { horizontal: 280, vertical: 100 },
 };
+
+/** The id of the tree row holding the target, if any. */
+const rowId = (target: EventTarget) =>
+  target instanceof Element
+    ? (target.closest("[data-extension]")?.getAttribute("data-extension") ?? null)
+    : null;
+
+const counted = (n: number, noun: string) => `${n} ${noun}${n == 1 ? "" : "s"}`;
 
 /** The editor's configuration as a tree of extensions. Mounted per editor. */
 export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: number }) => {
@@ -56,13 +65,7 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
   // The key bindings' pane. Saved, shared by every editor's tab; read when the configuration
   // changes.
-  const [keysOpenAtom] = useState(() =>
-    persistent(
-      "wordgard-devtools:key-bindings",
-      false,
-      asJSON((json) => json === true)
-    )
-  );
+  const [keysOpenAtom] = useState(() => persistentFlag("wordgard-devtools:key-bindings", false));
   const keysOpen = useStore(keysOpenAtom);
   const [keysButton, setKeysButton] = useState<HTMLButtonElement | null>(null);
   const [keymapSource] = useState(() => createKeymapSource(store.transport, editorId));
@@ -70,21 +73,11 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
   // "By facet": the facets, each with its values in Wordgard's order. Saved, shared by every
   // editor.
   const [byFacetAtom] = useState(() =>
-    persistent(
-      "wordgard-devtools:extensions-by-facet",
-      false,
-      asJSON((json) => json === true)
-    )
+    persistentFlag("wordgard-devtools:extensions-by-facet", false)
   );
   const byFacet = useStore(byFacetAtom);
   // The selected extension's pane. Saved, shared by every editor's tab.
-  const [paneOpenAtom] = useState(() =>
-    persistent(
-      "wordgard-devtools:extension-pane",
-      true,
-      asJSON((json) => json !== false)
-    )
-  );
+  const [paneOpenAtom] = useState(() => persistentFlag("wordgard-devtools:extension-pane", true));
   const paneOpen = useStore(paneOpenAtom);
   const [paneButton, setPaneButton] = useState<HTMLButtonElement | null>(null);
   const facets = info && byFacet ? facetsTree(info) : null;
@@ -296,9 +289,7 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
         <span className={searchRest}>
           {info && (
             <span className="shrink-0 text-muted-foreground">
-              {facets
-                ? `${info.facets.length} facet${info.facets.length == 1 ? "" : "s"}`
-                : `${info.count} extension${info.count == 1 ? "" : "s"}`}
+              {facets ? counted(info.facets.length, "facet") : counted(info.count, "extension")}
               {info.capped && ", some left out"}
             </span>
           )}
@@ -347,17 +338,11 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
         onKeyDown={onKeyDown}
         onContextMenu={menu.onContextMenu}
         onClick={(event) => {
-          const id =
-            event.target instanceof Element
-              ? event.target.closest("[data-extension]")?.getAttribute("data-extension")
-              : null;
+          const id = rowId(event.target);
           if (id != null) select(id);
         }}
         onDoubleClick={(event) => {
-          const id =
-            event.target instanceof Element
-              ? event.target.closest("[data-extension]")?.getAttribute("data-extension")
-              : null;
+          const id = rowId(event.target);
           if (id == null) return;
           if (id != selection.get()) select(id);
           setPaneOpen(true);

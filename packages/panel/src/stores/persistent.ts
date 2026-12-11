@@ -35,3 +35,11 @@ export const persistent = <T>(key: string, fallback: T, codec: Codec<T>): Writab
   });
   return value;
 };
+
+/** A saved on/off setting: anything but a boolean reads as `fallback`. */
+export const persistentFlag = (key: string, fallback: boolean): WritableAtom<boolean> =>
+  persistent(
+    key,
+    fallback,
+    asJSON((json) => (typeof json == "boolean" ? json : fallback))
+  );

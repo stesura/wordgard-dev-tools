@@ -310,21 +310,16 @@ const createHandlers = (
         first != null && !rest.length && Object.hasOwn(e.fields ?? {}, first)
           ? e.fields?.[first]
           : undefined;
-      const asJSON = (): [string, unknown] => [
-        `state.toJSON()${accessor(keys)}`,
-        keys.reduce<unknown>(childOf, s.stateJSON(e)),
-      ];
-      const [label, value] = json
-        ? asJSON()
-        : first == null
-          ? ["state", state]
-          : first == "selection" && !rest.length
-            ? ["state.selection", state.selection]
-            : field
-              ? [`state.field(${first})`, state.field(field, false)]
-              : asJSON();
-      console.log(`[wordgard-devtools] ${label}`, value);
-      return null;
+      const show = (label: string, value: unknown) => {
+        console.log(`[wordgard-devtools] ${label}`, value);
+        return null;
+      };
+      // The live objects where there's one; the rest from the JSON.
+      if (!json && first == null) return show("state", state);
+      if (!json && first == "selection" && !rest.length)
+        return show("state.selection", state.selection);
+      if (!json && field) return show(`state.field(${first})`, state.field(field, false));
+      return show(`state.toJSON()${accessor(keys)}`, keys.reduce<unknown>(childOf, s.stateJSON(e)));
     },
     setConsole: ({ id, index }) => {
       const e = entry(id);

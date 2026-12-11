@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { asJSON, persistent } from "../persistent.ts";
+import { asJSON, persistent, persistentFlag } from "../persistent.ts";
 
 const KEY = "wordgard-devtools:test";
 // A number, anything else read as the fallback's 0.
@@ -43,4 +43,15 @@ it("keeps the value in memory when storage is blocked", () => {
   expect(value.get()).toBe(5);
   expect(() => value.set(4)).not.toThrow();
   expect(value.get()).toBe(4);
+});
+
+it("reads a saved flag, anything but a boolean as the fallback", () => {
+  expect(persistentFlag(KEY, true).get()).toBe(true);
+  localStorage.setItem(KEY, "false");
+  expect(persistentFlag(KEY, true).get()).toBe(false);
+  for (const stored of ['"true"', "1", "null"]) {
+    localStorage.setItem(KEY, stored);
+    expect(persistentFlag(KEY, false).get()).toBe(false);
+    expect(persistentFlag(KEY, true).get()).toBe(true);
+  }
 });

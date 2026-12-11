@@ -61,12 +61,13 @@ const evaluate = (fn: (tag: Node.Tag) => unknown, tag: Node.Tag) => {
 const isTagFunction = (value: unknown): value is (tag: Node.Tag) => unknown =>
   typeof value == "function";
 
-/** What the editor's tag decorations do to each node type, and which mark shapes they override. */
-export const typeDecorations = (state: GardState): TypeDecorations => {
-  const facets = tagFacets(state);
+/**
+ * Each node type's tag decorations, as they're read. Functions of the tag are evaluated on the
+ * first node of the type.
+ */
+const createCollector = (state: GardState) => {
   const { doc } = state;
-  // The first node of each type: functions of the tag are evaluated on it. Walked once, when a
-  // function needs it.
+  // Walked once, when a function needs it.
   let firsts: Map<Node.Type, { tag: Node.Tag; pos: number }> | null = null;
   const firstOf = (type: Node.Type) => {
     if (!firsts) {
@@ -117,47 +118,70 @@ export const typeDecorations = (state: GardState): TypeDecorations => {
   };
   // The schema's own types, by identity.
   const nodeType = (value: unknown) => state.schema.nodes.find((t) => t === value) ?? null;
-  const typeOf = (entry: object) => ("type" in entry ? nodeType(entry.type) : null);
+  return { nodes, of, evaluated, nodeType };
+};
 
-  const shapes = read(state, facets.shape);
-  if (shapes instanceof Map)
-    for (const [key, fn] of shapes) {
-      const type = nodeType(key);
-      if (type) of(type).shape = evaluated(type, fn, shapeText);
-    }
-  for (const entry of entries(read(state, facets.wrapper))) {
-    const type = typeOf(entry);
-    if (!type) continue;
-    const target = "target" in entry ? selectorText(entry.target) : null;
-    const elt = "elt" in entry ? renderElt(entry.elt) : "?";
-    of(type).wrappers.push(target ? `${elt} around ${target}` : elt);
-  }
-  for (const entry of entries(read(state, facets.widget))) {
-    const type = typeOf(entry);
-    if (!type) continue;
-    const place =
-      "place" in entry && typeof entry.place == "number" ? (PLACES[entry.place] ?? "?") : "?";
-    const widget = "widget" in entry ? entry.widget : undefined;
-    of(type).widgets.push(`${place}: ${evaluated(type, widget, shapeText)}`);
-  }
-  for (const entry of entries(read(state, facets.attribute))) {
-    const type = typeOf(entry);
-    if (!type) continue;
-    const name = "attr" in entry ? String(entry.attr) : "?";
-    const target = "target" in entry ? selectorText(entry.target) : null;
-    const value = evaluated(type, "value" in entry ? entry.value : undefined, (v) =>
-      JSON.stringify(String(v))
-    );
-    of(type).attributes.push(`${name}=${value}${target ? ` on ${target}` : ""}`);
-  }
+type Collector = ReturnType<typeof createCollector>;
+
+const wrapperText = (entry: object) => {
+  const target = "target" in entry ? selectorText(entry.target) : null;
+  const elt = "elt" in entry ? renderElt(entry.elt) : "?";
+  return target ? `${elt} around ${target}` : elt;
+};
+
+const widgetText = (c: Collector, type: Node.Type, entry: object) => {
+  const place =
+    "place" in entry && typeof entry.place == "number" ? (PLACES[entry.place] ?? "?") : "?";
+  const widget = "widget" in entry ? entry.widget : undefined;
+  return `${place}: ${c.evaluated(type, widget, shapeText)}`;
+};
+
+const attributeText = (c: Collector, type: Node.Type, entry: object) => {
+  const name = "attr" in entry ? String(entry.attr) : "?";
+  const target = "target" in entry ? selectorText(entry.target) : null;
+  const value = c.evaluated(type, "value" in entry ? entry.value : undefined, (v) =>
+    JSON.stringify(String(v))
+  );
+  return `${name}=${value}${target ? ` on ${target}` : ""}`;
+};
+
+/** The mark types whose shape a decoration overrides, with the shape. */
+const markShapes = (state: GardState, value: unknown) => {
   const marks = new Map<Mark.Type, { shape: object }>();
-  const markShapes = read(state, facets.markShape);
-  if (markShapes instanceof Map)
-    for (const [key, modified] of markShapes) {
+  if (value instanceof Map)
+    for (const [key, modified] of value) {
       const type = state.schema.marks.find((t) => t === key);
       const spec = isObject(modified) && "spec" in modified ? modified.spec : null;
       if (type && isObject(spec) && "shape" in spec && isObject(spec.shape))
         marks.set(type, { shape: spec.shape });
     }
-  return { nodes, marks };
+  return marks;
+};
+
+/** What the editor's tag decorations do to each node type, and which mark shapes they override. */
+export const typeDecorations = (state: GardState): TypeDecorations => {
+  const facets = tagFacets(state);
+  const c = createCollector(state);
+  const shapes = read(state, facets.shape);
+  if (shapes instanceof Map)
+    for (const [key, fn] of shapes) {
+      const type = c.nodeType(key);
+      if (type) c.of(type).shape = c.evaluated(type, fn, shapeText);
+    }
+  // A list facet's entries, each on its node type.
+  const each = (
+    facet: GardState.Facet<unknown, unknown> | null,
+    add: (type: Node.Type, entry: object) => void
+  ) => {
+    for (const entry of entries(read(state, facet))) {
+      const type = "type" in entry ? c.nodeType(entry.type) : null;
+      if (type) add(type, entry);
+    }
+  };
+  each(facets.wrapper, (type, entry) => c.of(type).wrappers.push(wrapperText(entry)));
+  each(facets.widget, (type, entry) => c.of(type).widgets.push(widgetText(c, type, entry)));
+  each(facets.attribute, (type, entry) =>
+    c.of(type).attributes.push(attributeText(c, type, entry))
+  );
+  return { nodes: c.nodes, marks: markShapes(state, read(state, facets.markShape)) };
 };

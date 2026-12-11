@@ -14,14 +14,7 @@ import type {
 import type { Entry, Registry } from "./registry.ts";
 import { pathIn, preview, toSafe } from "./serialise.ts";
 import { asSet, compareSets, verdictOf, type SetItem } from "./sets.ts";
-import {
-  compartmentOf,
-  facetExtensions,
-  fieldProvides,
-  isField,
-  precedenceOf,
-  providerOf,
-} from "./internals.ts";
+import { classify, inside } from "./internals.ts";
 
 // Loaded with the serialisers, on the first panel request.
 
@@ -47,17 +40,10 @@ const findFields = (state: GardState): Field[] => {
   const walk = (ext: unknown) => {
     if (typeof ext != "object" || ext == null || seen.has(ext)) return;
     seen.add(ext);
-    const compartment = compartmentOf(ext);
-    const precedence = precedenceOf(ext);
-    const provider = providerOf(ext);
-    if (isField(ext)) {
-      found.push(ext);
-      walk(fieldProvides(ext));
-    } else if (Array.isArray(ext)) ext.forEach(walk);
-    else if (compartment) walk(compartment.compartment.get(state) ?? compartment.inner);
-    else if (precedence) walk(precedence.inner);
-    else if (provider) walk(facetExtensions(provider.facet));
-    else if ("extension" in ext) walk(ext.extension);
+    const c = classify(ext);
+    if (c.kind == "field") found.push(c.field);
+    if (c.kind == "group") c.items.forEach(walk);
+    else walk(inside(c, state)?.content);
   };
   walk(state.config.base);
   return found;

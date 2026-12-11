@@ -10,6 +10,7 @@ import {
   compareSets,
   redrawn,
   verdictOf,
+  type SetComparison,
   type SetItem,
   type TypedSet,
 } from "./sets.ts";
@@ -114,13 +115,37 @@ const rebuiltOutside = (added: SetItem[], blocks: { from: number; to: number }[]
       !blocks.some((block) => block.from <= from && (from == to ? from < block.to : to <= block.to))
   );
 
-const verdict = (
-  pair: Pair,
-  start: GardState,
-  end: GardState,
-  changes: ChangeSet,
-  blocks: () => { from: number; to: number }[]
-): FlushSource => {
+/** A flush's span: its first start state, its last state, its changes, the blocks they touched. */
+type Span = {
+  start: GardState;
+  end: GardState;
+  changes: ChangeSet;
+  blocks: () => { from: number; to: number }[];
+};
+
+/** A source's set in a state; a source absent there has an empty one. */
+const setIn = (source: Source | null, state: GardState, kind: Source["kind"]): Called =>
+  source ? call(source, state) : { typed: emptyOf(kind), ms: null, error: null };
+
+/**
+ * Rebuilt where mapping the old set would have drawn the same. Wordgard's node selection rebuilds
+ * its one point on each call: cheaper than mapping it. Across a document change, a map isn't
+ * waste, nor a rebuild of what the changes touched.
+ */
+const isWasted = (
+  { pair, shown }: { pair: Pair; shown: Source },
+  compared: SetComparison,
+  [old, next]: [TypedSet, TypedSet],
+  { changes, end, blocks }: Span
+) =>
+  (compared.verdict == "updated" || compared.verdict == "recreated") &&
+  !shown.builtIn &&
+  pair.match == "same" &&
+  compared.changed?.count === 0 &&
+  sameAsMapped(old, next, changes, end.doc.length) === true &&
+  (changes.empty || rebuiltOutside(compared.addedItems, blocks()));
+
+const verdict = (pair: Pair, span: Span): FlushSource => {
   const shown = pair.next ?? pair.old;
   const base = {
     index: pair.index,
@@ -135,47 +160,34 @@ const verdict = (
     error: null,
   };
   if (!shown) return base;
-  const before = pair.old ? call(pair.old, start) : { typed: emptyOf(shown.kind), error: null };
-  const after = pair.next
-    ? call(pair.next, end)
-    : { typed: emptyOf(shown.kind), ms: null, error: null };
+  const before = setIn(pair.old, span.start, shown.kind);
+  const after = setIn(pair.next, span.end, shown.kind);
   const error = before.error ?? after.error;
   if (error != null || !before.typed || !after.typed) return { ...base, error };
-  const compared = compareSets(before.typed, after.typed, changes, COMPARE_LIMIT);
+  const sets: [TypedSet, TypedSet] = [before.typed, after.typed];
+  const compared = compareSets(...sets, span.changes, COMPARE_LIMIT);
   const empty = emptyOf(shown.kind);
   if (!compared || !empty) return { ...base, error: "Its sets aren't of one kind" };
-  const { addedItems } = compared;
-  const rebuilt = compared.verdict == "updated" || compared.verdict == "recreated";
   // The editor pairs sets by function: a new one in the slot redraws both sets whole.
-  const set =
+  const changed =
     pair.match == "slot"
-      ? {
-          ...verdictOf(compared),
-          changed: redrawn(
-            [
-              [before.typed, empty],
-              [empty, after.typed],
-            ],
-            changes
-          ),
-        }
-      : verdictOf(compared);
+      ? redrawn(
+          [
+            [sets[0], empty],
+            [empty, sets[1]],
+          ],
+          span.changes
+        )
+      : compared.changed;
+  const rebuilt = compared.verdict == "updated" || compared.verdict == "recreated";
   return {
     ...base,
-    set,
-    changed: (set.changed?.ranges ?? []).map((range) => ({
+    set: { ...verdictOf(compared), changed },
+    changed: (changed?.ranges ?? []).map((range) => ({
       ...range,
-      path: pathIn(end.doc, range.from),
+      path: pathIn(span.end.doc, range.from),
     })),
-    // Wordgard's node selection rebuilds its one point on each call: cheaper than mapping it.
-    // Across a document change, a map isn't waste, nor a rebuild of what the changes touched.
-    wasted:
-      rebuilt &&
-      !shown.builtIn &&
-      pair.match == "same" &&
-      set.changed?.count === 0 &&
-      sameAsMapped(before.typed, after.typed, changes, end.doc.length) === true &&
-      (changes.empty || rebuiltOutside(addedItems, blocks())),
+    wasted: isWasted({ pair, shown }, compared, sets, span),
     ms: rebuilt ? after.ms : null,
   };
 };
@@ -222,12 +234,15 @@ export const flushDecorations = (
   const { startState: start } = first;
   const { state: end } = last;
   let blocks: { from: number; to: number }[] | null = null;
-  const touched = () => (blocks ??= changedBlocks(end, changes));
+  const span: Span = {
+    start,
+    end,
+    changes,
+    blocks: () => (blocks ??= changedBlocks(end, changes)),
+  };
   return {
     ...base,
-    sources: pairSources(sourcesOf(start), sourcesOf(end)).map((pair) =>
-      verdict(pair, start, end, changes, touched)
-    ),
+    sources: pairSources(sourcesOf(start), sourcesOf(end)).map((pair) => verdict(pair, span)),
   };
 };
 

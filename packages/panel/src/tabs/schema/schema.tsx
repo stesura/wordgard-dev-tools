@@ -1,13 +1,13 @@
 import { FilterChip } from "#components/filter-chip";
 import { IconButton } from "#components/icon-button";
 import { CodeBracketIcon } from "#icons";
-import { asJSON, persistent } from "#stores/persistent.ts";
+import { persistentFlag } from "#stores/persistent.ts";
 import { ToggleGroup, ToggleGroupItem } from "#components/ui/toggle-group";
 import { whileShown } from "#stores/while-shown.ts";
 import { LoadError } from "#components/load-error";
 import { fire } from "../../transport.ts";
-import { includes } from "#lib/text.ts";
 import { toggled } from "#lib/sets.ts";
+import { listMove } from "#lib/tree.ts";
 import { useCallback, useRef, useState, type KeyboardEvent } from "react";
 import { ClearFilters } from "#components/clear-filters";
 import { SearchInput, searchRest, searchStrip } from "#components/search-box";
@@ -24,6 +24,7 @@ import {
   none,
   pressedIn,
   createSchemaFilters,
+  matching,
   tagsOf,
 } from "./schema-filters.ts";
 import { type JSONView, type Log, SpecPane, jsonOf } from "./spec-pane.tsx";
@@ -64,13 +65,7 @@ export const Schema = ({ store, editorId }: { store: PanelStore; editorId: numbe
   const [selectedCard, setSelectedCard] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement | null>(null);
   // Saved, shared by every editor's Schema.
-  const [savedPaneOpen] = useState(() =>
-    persistent(
-      "wordgard-devtools:schema-json",
-      true,
-      asJSON((json) => json !== false)
-    )
-  );
+  const [savedPaneOpen] = useState(() => persistentFlag("wordgard-devtools:schema-json", true));
   const paneOpen = useStore(savedPaneOpen);
   const setPaneOpen = (open: boolean) => savedPaneOpen.set(open);
   // Kept from card to card.
@@ -152,13 +147,7 @@ export const Schema = ({ store, editorId }: { store: PanelStore; editorId: numbe
       (other) => other instanceof HTMLElement
     );
     const at = cards.indexOf(card);
-    const moves: Partial<Record<string, number>> = {
-      ArrowDown: at + 1,
-      ArrowUp: at - 1,
-      Home: 0,
-      End: cards.length - 1,
-    };
-    const next = cards[moves[event.key] ?? -1];
+    const next = cards[listMove(event.key, at, cards.length) ?? -1];
     if (!next) return;
     event.preventDefault();
     next.focus({ preventScroll: true });
@@ -204,21 +193,9 @@ export const Schema = ({ store, editorId }: { store: PanelStore; editorId: numbe
     const latest = savedFilters.get();
     savedFilters.set({ ...latest, [key]: toggled(pressedIn(latest[key], tags), tag) });
   };
-  const groups = allGroups.filter(
-    (group) =>
-      includes(group.name, query) &&
-      groupTags(group).filter((tag) => groupFilter.has(tag)).length == groupFilter.size
-  );
-  const nodes = allNodes.filter(
-    (type) =>
-      includes(type.name, query) &&
-      nodeTags(type).filter((tag) => nodeFilter.has(tag)).length == nodeFilter.size
-  );
-  const filteredMarks = allMarks.filter(
-    (type) =>
-      includes(type.name, query) &&
-      type.flags.filter((tag) => markFilter.has(tag)).length == markFilter.size
-  );
+  const groups = matching(allGroups, groupTags, query, groupFilter);
+  const nodes = matching(allNodes, nodeTags, query, nodeFilter);
+  const filteredMarks = matching(allMarks, (type) => type.flags, query, markFilter);
   // By rank, unranked last; otherwise in the schema's order.
   const marks = byRank
     ? filteredMarks.toSorted((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity))

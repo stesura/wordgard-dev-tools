@@ -22,7 +22,8 @@ import { copy } from "#lib/clipboard.ts";
 import { selectedText } from "#lib/selected-text.ts";
 import { Row } from "./state-row.tsx";
 import { ROW } from "#components/tree-row";
-import { toggled, treeKey } from "#lib/tree.ts";
+import { toggled } from "#lib/sets.ts";
+import { treeKey } from "#lib/tree.ts";
 import { useNotice } from "#hooks/use-notice.ts";
 import { type MenuTarget, StateMenu } from "./state-menu.tsx";
 

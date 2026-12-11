@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { toggled, treeKey } from "../tree.ts";
+import { listMove, treeKey } from "../tree.ts";
 
 type L = { id: string; collapsed: boolean; parent: string | null; folder: boolean };
 // a (a.1, a.2), b (closed)
@@ -67,7 +67,13 @@ it("leaves other keys", () => {
   expect(press("Enter", "a")).toEqual({ done: [], prevented: false });
 });
 
-it("toggles an id in a set", () => {
-  expect([...toggled(new Set(["a"]), "b")]).toEqual(["a", "b"]);
-  expect([...toggled(new Set(["a", "b"]), "a")]).toEqual(["b"]);
+it("moves in a list, clamped on asking", () => {
+  expect(listMove("ArrowDown", -1, 3)).toBe(0);
+  expect(listMove("ArrowDown", 2, 3)).toBe(3);
+  expect(listMove("ArrowDown", 2, 3, { clamped: true })).toBe(2);
+  expect(listMove("ArrowUp", 0, 3)).toBe(-1);
+  expect(listMove("ArrowUp", -1, 3, { clamped: true })).toBe(0);
+  expect(listMove("Home", 2, 3)).toBe(0);
+  expect(listMove("End", 0, 3)).toBe(2);
+  expect(listMove("Enter", 0, 3)).toBeNull();
 });

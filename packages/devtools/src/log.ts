@@ -478,16 +478,19 @@ export const createRecorder = (registry: Registry, push: (message: Push) => void
         logFlushDecorations(flush, found.items);
         return;
       }
-      const value =
-        part == "changes"
-          ? tr.changes
-          : part == "selection"
-            ? { set: tr.selection, before: tr.startState.selection, after: tr.newSelection }
-            : part == "effects"
-              ? tr.effects
-              : part == "annotations"
-                ? tr.annotations
-                : tr;
+      const values = {
+        transaction: () => tr,
+        changes: () => tr.changes,
+        selection: () => ({
+          set: tr.selection,
+          before: tr.startState.selection,
+          after: tr.newSelection,
+        }),
+        effects: () => tr.effects,
+        annotations: () => tr.annotations,
+      } satisfies Record<Exclude<typeof part, "decorations">, () => unknown>;
+      // Anything else (an older panel's part): the transaction.
+      const value = Object.hasOwn(values, part) ? values[part]() : tr;
       console.log(
         `[wordgard-devtools] transaction #${index}${part == "transaction" ? "" : `, ${part}`}`,
         value

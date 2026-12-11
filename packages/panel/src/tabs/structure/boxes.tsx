@@ -149,20 +149,12 @@ const TextWithWidgets = ({ node, marks }: { node: StructureNode; marks: Marks })
 
 const selectionMark = (path: Path, selection: SelectionInfo | null) => {
   if (!selection || !path.length) return undefined;
-  const exact = (other: Path) => other.join() == path.join();
-  if (selection.nodePath) {
-    if (exact(selection.nodePath)) return "innermost";
-    return isPrefix(path, selection.nodePath) ? "holds" : undefined;
-  }
-  if (selection.cells) {
-    const { paths } = selection.cells;
-    if (paths.some(exact)) return "innermost";
-    return paths.some((cell) => isPrefix(path, cell)) ? "holds" : undefined;
-  }
-  if (exact(selection.headPath) || exact(selection.anchorPath)) return "innermost";
-  return isPrefix(path, selection.headPath) || isPrefix(path, selection.anchorPath)
-    ? "holds"
-    : undefined;
+  // A node selection's node, a cell selection's cells, or a text selection's ends.
+  const ends = selection.nodePath
+    ? [selection.nodePath]
+    : (selection.cells?.paths ?? [selection.headPath, selection.anchorPath]);
+  if (ends.some((end) => end.join() == path.join())) return "innermost";
+  return ends.some((end) => isPrefix(path, end)) ? "holds" : undefined;
 };
 
 const MarkTags = ({ node }: { node: StructureNode }) =>

@@ -1,8 +1,30 @@
-/** The ids with `id` opened if closed, closed if open. */
-export const toggled = (ids: ReadonlySet<string>, id: string): ReadonlySet<string> => {
-  const next = new Set(ids);
-  if (!next.delete(id)) next.add(id);
-  return next;
+/**
+ * Where Down, Up, Home or End move to in a list of `length`, from `at` (-1 when nothing is
+ * focused); null for another key. `clamped`: kept in the list, so Down from the last stays on it.
+ */
+export const listMove = (
+  key: string,
+  at: number,
+  length: number,
+  { clamped = false } = {}
+): number | null => {
+  const to = moveTo(key, at, length);
+  return to != null && clamped ? Math.max(0, Math.min(length - 1, to)) : to;
+};
+
+const moveTo = (key: string, at: number, length: number) => {
+  switch (key) {
+    case "ArrowDown":
+      return at + 1;
+    case "ArrowUp":
+      return at - 1;
+    case "Home":
+      return 0;
+    case "End":
+      return length - 1;
+    default:
+      return null;
+  }
 };
 
 /**
@@ -34,13 +56,7 @@ export const treeKey = <L extends { id: string; collapsed: boolean }>(
     const target = lines[at];
     if (target) focus(target, at);
   };
-  const moves: Partial<Record<string, number>> = {
-    ArrowDown: position + 1,
-    ArrowUp: position - 1,
-    Home: 0,
-    End: lines.length - 1,
-  };
-  const target = moves[event.key];
+  const target = listMove(event.key, position, lines.length);
   if (target != null) {
     event.preventDefault();
     go(target);

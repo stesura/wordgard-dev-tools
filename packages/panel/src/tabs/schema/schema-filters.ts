@@ -1,5 +1,6 @@
 import { asJSON, persistent } from "#stores/persistent.ts";
 import { isRecord, stringSet } from "#lib/json.ts";
+import { includes } from "#lib/text.ts";
 import type { Kind } from "./schema-cards.tsx";
 
 /** Every tag the types carry, in first-seen order. */
@@ -60,3 +61,16 @@ export const createSchemaFilters = () =>
 /** The pressed tags among those shown. */
 export const pressedIn = (pressed: ReadonlySet<string>, tags: string[]): ReadonlySet<string> =>
   new Set(tags.filter((tag) => pressed.has(tag)));
+
+/** The types whose name holds the query, with every tag pressed. */
+export const matching = <T extends { name: string }>(
+  types: T[],
+  tags: (type: T) => string[],
+  query: string,
+  pressed: ReadonlySet<string>
+) =>
+  types.filter(
+    (type) =>
+      includes(type.name, query) &&
+      tags(type).filter((tag) => pressed.has(tag)).length == pressed.size
+  );

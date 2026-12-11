@@ -9,3 +9,4 @@ __screenshots__
 .vitest
 docs/executed
 docs/partially-executed
+coverage

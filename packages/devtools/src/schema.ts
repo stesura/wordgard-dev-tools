@@ -276,9 +276,12 @@ export const schemaInfo = (schema: Schema, extras?: SchemaExtras): SchemaInfo =>
           notes: { ...effective.notes, "decoration shape": "override" },
         };
 
+  // Not computed once: describing a query names its custom groups.
   const listed = () => [...builtInGroups, ...namer.custom()].filter((group) => !implied.has(group));
 
-  const nodes = schema.nodes.map((type): SchemaNodeType => {
+  type NodeType = (typeof schema.nodes)[number];
+
+  const nodeFlags = (type: NodeType, decorated: boolean) => {
     const flags: string[] = [];
     if (type.isPlot) {
       if (type.isDoc) flags.push("doc");
@@ -296,16 +299,38 @@ export const schemaInfo = (schema: Schema, extras?: SchemaExtras): SchemaInfo =>
       if (type.orientation == "row" && !type.isTextblock) flags.push("row");
     }
     if (type.isSelectable) flags.push("selectable");
+    if (decorated) flags.push("decorated");
+    return flags;
+  };
+
+  const contentText = (type: NodeType) => {
+    if (!type.isPlot) return null;
+    const { blockContent, inlineContent } = type.spec;
+    if (blockContent) return `block: ${describe(blockContent)}`;
+    if (inlineContent) return `inline: ${inlineContent === true ? "any" : describe(inlineContent)}`;
+    return null;
+  };
+
+  /** A plot's values that apply: none for a leaf. */
+  const plotEffective = (type: NodeType, holds: string[]): Parameters<typeof effectiveOf>[1] =>
+    type.isPlot
+      ? [
+          ["holds", holds, "schema"],
+          ["canBeEmpty", type.canBeEmpty],
+          ["isolating", type.isolating],
+          ["defining", type.defining],
+          ["neutral", type.neutral],
+          ["preserveWhitespace", type.preserveWhitespace],
+          ["orientation", type.orientation],
+        ]
+      : [];
+
+  const nodes = schema.nodes.map((type): SchemaNodeType => {
     const decorations = extras?.decorations.nodes.get(type) ?? null;
     const own = type.isLeaf || ("isAtom" in type && type.isAtom === true);
     const atom = extras ? extras.isAtom(type) : own;
-    if (decorations || atom != own) flags.push("decorated");
-    const content =
-      type.isPlot && type.spec.blockContent
-        ? `block: ${describe(type.spec.blockContent)}`
-        : type.isPlot && type.spec.inlineContent
-          ? `inline: ${type.spec.inlineContent === true ? "any" : describe(type.spec.inlineContent)}`
-          : null;
+    const flags = nodeFlags(type, decorations != null || atom != own);
+    const content = contentText(type);
     const inGroups = listed().filter((group) => schema.matchNode(type, group));
     const groups = inGroups.map(groupName);
     const typeRoles = roles
@@ -322,17 +347,7 @@ export const schemaInfo = (schema: Schema, extras?: SchemaExtras): SchemaInfo =>
       ["inline", type.isInline],
       ["group", groups],
       ["role", typeRoles],
-      ...(type.isPlot
-        ? ([
-            ["holds", holds, "schema"],
-            ["canBeEmpty", type.canBeEmpty],
-            ["isolating", type.isolating],
-            ["defining", type.defining],
-            ["neutral", type.neutral],
-            ["preserveWhitespace", type.preserveWhitespace],
-            ["orientation", type.orientation],
-          ] satisfies Parameters<typeof effectiveOf>[1])
-        : []),
+      ...plotEffective(type, holds),
       ["selectable", type.isSelectable],
       ["marks", allowedMarks, "schema"],
     ]);

@@ -4,6 +4,7 @@ import { use, useState, type FocusEvent, type KeyboardEvent, type ReactNode } fr
 import { CopyButton } from "#components/copy-button";
 import type { FieldsSource } from "./fields-source.ts";
 import { copy } from "#lib/clipboard.ts";
+import { listMove } from "#lib/tree.ts";
 import { createMenuAnchor } from "#lib/menu-anchor.ts";
 import { Field as Line } from "#components/node-pane";
 import { json } from "#lib/json.ts";
@@ -118,13 +119,7 @@ export const FieldView = ({
     const current = event.target instanceof Element ? event.target.closest("[data-seq]") : null;
     const items = [...event.currentTarget.querySelectorAll("[data-seq]")];
     const at = current ? items.indexOf(current) : -1;
-    const moves: Partial<Record<string, number>> = {
-      ArrowDown: at + 1,
-      ArrowUp: at - 1,
-      Home: 0,
-      End: items.length - 1,
-    };
-    const next = items[moves[event.key] ?? -1];
+    const next = items[listMove(event.key, at, items.length) ?? -1];
     if (!(next instanceof HTMLElement)) return;
     event.preventDefault();
     next.focus({ preventScroll: true });

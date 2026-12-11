@@ -76,15 +76,17 @@ export const nodePathOf = (keys: string[]): Path | null => {
 export const childOf = (value: unknown, key: string): unknown =>
   Array.isArray(value) ? value[Number(key)] : isRecord(value) ? value[key] : undefined;
 
+/** An array's or object's entries; null for anything else. */
+const entriesOf = (value: unknown): [string | number, unknown][] | null => {
+  if (Array.isArray(value)) return [...value.entries()];
+  return isRecord(value) ? Object.entries(value) : null;
+};
+
 export const flatten = (value: unknown, collapsed: ReadonlySet<string>) => {
   const lines: Omit<Line, "position" | "siblings">[] = [];
   const walk = (value: unknown, id: string, depth: number, key: string | null) => {
     const array = Array.isArray(value);
-    const entries: [string | number, unknown][] | null = array
-      ? [...value.entries()]
-      : isRecord(value)
-        ? Object.entries(value)
-        : null;
+    const entries = entriesOf(value);
     if (!entries) {
       lines.push({
         id,
@@ -139,11 +141,7 @@ export const flatten = (value: unknown, collapsed: ReadonlySet<string>) => {
 export const search = (value: unknown, query: string) => {
   const found: string[] = [];
   const walk = (value: unknown, id: string, key: string | null) => {
-    const entries: [string | number, unknown][] | null = Array.isArray(value)
-      ? [...value.entries()]
-      : isRecord(value)
-        ? Object.entries(value)
-        : null;
+    const entries = entriesOf(value);
     if ((key != null && includes(key, query)) || (!entries && includes(String(value), query)))
       found.push(id);
     for (const [k, child] of entries ?? [])

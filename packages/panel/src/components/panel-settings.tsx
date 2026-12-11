@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import type { WritableAtom } from "nanostores";
-import { asJSON, persistent } from "#stores/persistent.ts";
+import { asJSON, persistent, persistentFlag } from "#stores/persistent.ts";
 import { isRecord } from "#lib/json.ts";
 
 export type Orientation = "horizontal" | "vertical";
@@ -34,11 +34,7 @@ const readSizes = (json: unknown, defaults: Sizes): Sizes => {
 export const createPanelSettings = (): PanelSettings => {
   const panes = new Map<string, WritableAtom<Sizes>>();
   return {
-    guidesShown: persistent(
-      "wordgard-devtools:guides",
-      true,
-      asJSON((json) => json !== false)
-    ),
+    guidesShown: persistentFlag("wordgard-devtools:guides", true),
     paneSizes: (kind) => {
       let sizes = panes.get(kind.key);
       if (!sizes) {

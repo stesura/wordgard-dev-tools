@@ -17,7 +17,8 @@ import { keepRowInView, useRows } from "#hooks/use-rows.ts";
 import { flatten, folders, lineOf, search } from "./dom-lines.ts";
 import { Row } from "./dom-row.tsx";
 import { ROW } from "#components/tree-row";
-import { toggled, treeKey } from "#lib/tree.ts";
+import { toggled } from "#lib/sets.ts";
+import { treeKey } from "#lib/tree.ts";
 import { DomMenu, type DomTarget } from "./dom-menu.tsx";
 
 /**

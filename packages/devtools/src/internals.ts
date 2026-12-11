@@ -12,7 +12,7 @@ const isFacet = (value: unknown): value is GardState.Facet<unknown, unknown> =>
   value instanceof wordgardState.GardState.Facet;
 
 /** `prec.high(ext)` and the like: its content and precedence (0 highest, 4 lowest). */
-export const precedenceOf = (ext: unknown) =>
+const precedenceOf = (ext: unknown) =>
   isObject(ext) &&
   "inner" in ext &&
   "prec" in ext &&
@@ -44,19 +44,19 @@ export const providerOf = (ext: unknown) => {
 };
 
 /** What a facet enables (`enables` in its spec), walked at default precedence. */
-export const facetExtensions = (facet: unknown): unknown =>
+const facetExtensions = (facet: unknown): unknown =>
   isObject(facet) && "extensions" in facet ? facet.extensions : undefined;
 
 export const isField = (ext: unknown): ext is GardState.Field<unknown> =>
   typeof wordgardState.GardState?.Field == "function" &&
   ext instanceof wordgardState.GardState.Field;
 
-export const isDerived = (ext: unknown): ext is GardState.Field.Derived<unknown> =>
+const isDerived = (ext: unknown): ext is GardState.Field.Derived<unknown> =>
   typeof wordgardState.GardState?.Field?.Derived == "function" &&
   ext instanceof wordgardState.GardState.Field.Derived;
 
 /** What a field provides (`provide` in its spec): internal in Wordgard's typings. */
-export const fieldProvides = (field: GardState.Field<unknown>): unknown =>
+const fieldProvides = (field: GardState.Field<unknown>): unknown =>
   "provides" in field ? field.provides : undefined;
 
 /** Wordgard's private tag decoration facets, each null when this Wordgard doesn't have it. */
@@ -112,3 +112,64 @@ export const boundOf = (value: unknown) =>
   isObject(value) && "command" in value && typeof value.command == "function"
     ? { command: value.command, param: "param" in value ? value.param : undefined }
     : null;
+
+/** Wordgard's default precedence. */
+export const DEFAULT = 2;
+
+export type Provider = NonNullable<ReturnType<typeof providerOf>>;
+
+/** What an extension is, with what each kind's row reads. */
+type Classified =
+  | { kind: "group"; items: unknown[] }
+  | ({ kind: "compartment" } & NonNullable<ReturnType<typeof compartmentOf>>)
+  | ({ kind: "precedence" } & NonNullable<ReturnType<typeof precedenceOf>>)
+  | { kind: "field"; field: GardState.Field<unknown> }
+  | { kind: "derived field"; field: GardState.Field.Derived<unknown> }
+  | { kind: "facet"; provider: Provider }
+  | { kind: "object"; object: object; extension: unknown }
+  | { kind: "unknown" };
+
+// Derived fields before objects: their `extension` getter returns the field itself.
+export const classify = (ext: unknown): Classified => {
+  if (Array.isArray(ext)) return { kind: "group", items: ext };
+  const compartment = compartmentOf(ext);
+  if (compartment) return { kind: "compartment", ...compartment };
+  const wrapped = precedenceOf(ext);
+  if (wrapped) return { kind: "precedence", ...wrapped };
+  if (isField(ext)) return { kind: "field", field: ext };
+  if (isDerived(ext)) return { kind: "derived field", field: ext };
+  const provider = providerOf(ext);
+  if (provider) return { kind: "facet", provider };
+  if (isObject(ext) && "extension" in ext && ext.extension)
+    return { kind: "object", object: ext, extension: ext.extension };
+  return { kind: "unknown" };
+};
+
+/**
+ * The one extension Wordgard walks inside another (a group's items aside), at which precedence,
+ * and its walk path's step; null when there's none.
+ */
+export const inside = (
+  c: Classified,
+  state: GardState,
+  prec = DEFAULT
+): { content: unknown; prec: number; step: string } | null => {
+  switch (c.kind) {
+    case "compartment":
+      return { content: c.compartment.get(state) ?? c.inner, prec, step: "c" };
+    case "precedence":
+      return { content: c.inner, prec: c.prec, step: "c" };
+    case "field": {
+      const provides = fieldProvides(c.field);
+      return provides ? { content: provides, prec, step: "p" } : null;
+    }
+    case "facet": {
+      const enabled = facetExtensions(c.provider.facet);
+      return enabled ? { content: enabled, prec: DEFAULT, step: "e" } : null;
+    }
+    case "object":
+      return { content: c.extension, prec, step: "x" };
+    default:
+      return null;
+  }
+};

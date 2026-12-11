@@ -3,6 +3,7 @@ import { useState, type KeyboardEvent } from "react";
 import { SortHeading, type SortBy } from "#components/sort-heading";
 import type { MenuAnchor } from "#lib/menu-anchor.ts";
 import { sortRows } from "#lib/sort.ts";
+import { listMove } from "#lib/tree.ts";
 import { Tag } from "#components/ui/badge";
 import { cn } from "cn";
 
@@ -92,14 +93,8 @@ export const KeymapView = ({
       menu.openOn(event.currentTarget, current);
       return;
     }
-    const moves: Partial<Record<string, number>> = {
-      ArrowDown: at + 1,
-      ArrowUp: at - 1,
-      Home: 0,
-      End: rows.length - 1,
-    };
-    const target = moves[event.key];
-    const row = target == null ? undefined : rows[Math.max(0, Math.min(rows.length - 1, target))];
+    const target = listMove(event.key, at, rows.length, { clamped: true });
+    const row = target == null ? undefined : rows[target];
     if (!row) return;
     event.preventDefault();
     row.focus();

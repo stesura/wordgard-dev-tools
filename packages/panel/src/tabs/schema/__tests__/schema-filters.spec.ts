@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from "vitest";
-import { createSchemaFilters, noFilters, pressedIn, tagsOf } from "../schema-filters.ts";
+import { createSchemaFilters, matching, noFilters, pressedIn, tagsOf } from "../schema-filters.ts";
 
 afterEach(() => localStorage.clear());
 
@@ -35,4 +35,18 @@ it("saves the tag sets as lists", () => {
     marks: [],
     groups: [],
   });
+});
+
+it("keeps the types matching the query with every pressed tag", () => {
+  const types = [
+    { name: "paragraph", tags: ["textblock"] },
+    { name: "heading", tags: ["textblock", "defining"] },
+    { name: "image", tags: [] },
+  ];
+  const names = (query: string, pressed: string[]) =>
+    matching(types, (type) => type.tags, query, new Set(pressed)).map((type) => type.name);
+  expect(names("", [])).toEqual(["paragraph", "heading", "image"]);
+  expect(names("ag", [])).toEqual(["paragraph", "image"]);
+  expect(names("", ["textblock"])).toEqual(["paragraph", "heading"]);
+  expect(names("", ["textblock", "defining"])).toEqual(["heading"]);
 });

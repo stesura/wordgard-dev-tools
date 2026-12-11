@@ -11,6 +11,7 @@ import { createFieldsSource } from "./fields-source.ts";
 import { createMenuAnchor } from "#lib/menu-anchor.ts";
 import { errorMessage } from "#lib/json.ts";
 import { scrollInto } from "#lib/dom.ts";
+import { listMove } from "#lib/tree.ts";
 import type { PanelStore } from "#stores/panel-store.ts";
 import { SplitPane, type Orientation, type SplitKind } from "#components/split-pane";
 import { Tip } from "#components/tip";
@@ -139,13 +140,7 @@ export const Fields = ({ store, editorId }: { store: PanelStore; editorId: numbe
     menu.onKeyDown(event);
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     const position = fields.findIndex((f) => f.index == selected);
-    const moves: Partial<Record<string, number>> = {
-      ArrowDown: position + 1,
-      ArrowUp: Math.max(0, position - 1),
-      Home: 0,
-      End: fields.length - 1,
-    };
-    const next = fields[Math.min(fields.length - 1, moves[event.key] ?? -1)];
+    const next = fields[listMove(event.key, position, fields.length, { clamped: true }) ?? -1];
     if (!next) return;
     event.preventDefault();
     setSelected(next.index);
