@@ -2,9 +2,6 @@
   "packages/devtools/src/agent.ts": {
     "max-params": {
       "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
     }
   },
   "packages/devtools/src/decorations.ts": {
@@ -13,11 +10,6 @@
     },
     "sonarjs/cognitive-complexity": {
       "count": 1
-    }
-  },
-  "packages/devtools/src/extensions.ts": {
-    "sonarjs/cognitive-complexity": {
-      "count": 2
     }
   },
   "packages/devtools/src/flushes.ts": {

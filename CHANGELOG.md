@@ -6,6 +6,8 @@ With a Wordgard that calls `connect` on a plugin added to a connected editor (af
 
 In the Extensions tree, a row's chevron no longer takes focus when clicked, as in the DOM and State trees, and the chevron has a name (Expand or Collapse).
 
+In the Extensions tree, a derived field no longer holds a row of itself marked as a duplicate.
+
 ## 0.2.0 (2026-11-11)
 
 ### Breaking changes

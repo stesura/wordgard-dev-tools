@@ -285,20 +285,20 @@ const createHandlers = (
         console.log(`[wordgard-devtools] ${at}`, json ? node.toJSON() : node);
         return null;
       }
-      const mark = typeof part == "object" ? node.marks[part.mark] : undefined;
-      if (typeof part == "object" && !mark) throw new Error(`No mark ${part.mark} on ${at}`);
-      const [label, value]: [string, unknown] =
-        typeof part == "object"
-          ? [`mark ${mark?.name}`, mark]
-          : part == "type"
-            ? ["type", node.type]
-            : part == "path"
-              ? ["path", path]
-              : part == "range"
-                ? ["from–to", { from, to }]
-                : part == "param"
-                  ? ["param", node.tag.param]
-                  : ["text", node.isText ? node.param : null];
+      if (typeof part == "object") {
+        const mark = node.marks[part.mark];
+        if (!mark) throw new Error(`No mark ${part.mark} on ${at}`);
+        console.log(`[wordgard-devtools] ${at}, mark ${mark.name}`, mark);
+        return null;
+      }
+      const parts = {
+        type: ["type", node.type],
+        path: ["path", path],
+        range: ["from–to", { from, to }],
+        param: ["param", node.tag.param],
+        text: ["text", node.isText ? node.param : null],
+      } satisfies Record<typeof part, [string, unknown]>;
+      const [label, value] = parts[part];
       console.log(`[wordgard-devtools] ${at}, ${label}`, value);
       return null;
     },

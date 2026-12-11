@@ -127,6 +127,64 @@ const derivedNumber = numbered();
 
 const precedence = (prec: number): Precedence => PRECEDENCES[prec] ?? "default";
 
+type Provider = NonNullable<ReturnType<typeof providerOf>>;
+
+/** What an extension is, with what each kind's row reads. */
+type Classified =
+  | { kind: "group"; items: unknown[] }
+  | ({ kind: "compartment" } & NonNullable<ReturnType<typeof compartmentOf>>)
+  | ({ kind: "precedence" } & NonNullable<ReturnType<typeof precedenceOf>>)
+  | { kind: "field"; field: GardState.Field<unknown> }
+  | { kind: "derived field"; field: GardState.Field.Derived<unknown> }
+  | { kind: "facet"; provider: Provider }
+  | { kind: "object"; object: object; extension: unknown }
+  | { kind: "unknown" };
+
+// Derived fields before objects: their `extension` getter returns the field itself.
+const classify = (ext: unknown): Classified => {
+  if (Array.isArray(ext)) return { kind: "group", items: ext };
+  const compartment = compartmentOf(ext);
+  if (compartment) return { kind: "compartment", ...compartment };
+  const wrapped = precedenceOf(ext);
+  if (wrapped) return { kind: "precedence", ...wrapped };
+  if (isField(ext)) return { kind: "field", field: ext };
+  if (isDerived(ext)) return { kind: "derived field", field: ext };
+  const provider = providerOf(ext);
+  if (provider) return { kind: "facet", provider };
+  if (isObject(ext) && "extension" in ext && ext.extension)
+    return { kind: "object", object: ext, extension: ext.extension };
+  return { kind: "unknown" };
+};
+
+/**
+ * The one extension Wordgard walks inside another (a group's items aside), at which precedence,
+ * and its walk path's step; null when there's none.
+ */
+const inside = (
+  c: Classified,
+  state: GardState,
+  prec: number
+): { content: unknown; prec: number; step: string } | null => {
+  switch (c.kind) {
+    case "compartment":
+      return { content: c.compartment.get(state) ?? c.inner, prec, step: "c" };
+    case "precedence":
+      return { content: c.inner, prec: c.prec, step: "c" };
+    case "field": {
+      const provides = fieldProvides(c.field);
+      return provides ? { content: provides, prec, step: "p" } : null;
+    }
+    case "facet": {
+      const enabled = facetExtensions(c.provider.facet);
+      return enabled ? { content: enabled, prec: DEFAULT, step: "e" } : null;
+    }
+    case "object":
+      return { content: c.extension, prec, step: "x" };
+    default:
+      return null;
+  }
+};
+
 /**
  * Which occurrence of each extension Wordgard keeps: its highest precedence, the first at that
  * precedence; a later, higher one removes an earlier one. Keyed by the occurrence's walk path.
@@ -139,22 +197,12 @@ const keptOccurrences = (state: GardState) => {
     if (was != null && was <= prec) return;
     seen.set(ext, prec);
     kept.set(ext, at);
-    const compartment = compartmentOf(ext);
-    const wrapped = precedenceOf(ext);
-    const provider = providerOf(ext);
-    if (Array.isArray(ext)) ext.forEach((e, i) => inner(e, prec, `${at}.${i}`));
-    else if (compartment)
-      inner(compartment.compartment.get(state) ?? compartment.inner, prec, `${at}.c`);
-    else if (wrapped) inner(wrapped.inner, wrapped.prec, `${at}.c`);
-    else if (isField(ext)) {
-      const provides = fieldProvides(ext);
-      if (provides) inner(provides, prec, `${at}.p`);
-    } else if (isDerived(ext)) return;
-    else if (provider) {
-      const enabled = facetExtensions(provider.facet);
-      if (enabled) inner(enabled, DEFAULT, `${at}.e`);
-    } else if (isObject(ext) && "extension" in ext && ext.extension)
-      inner(ext.extension, prec, `${at}.x`);
+    const c = classify(ext);
+    if (c.kind == "group") c.items.forEach((e, i) => inner(e, prec, `${at}.${i}`));
+    else {
+      const next = inside(c, state, prec);
+      if (next) inner(next.content, next.prec, `${at}.${next.step}`);
+    }
   };
   inner(state.config.base, DEFAULT, "r");
   return { kept, seen };
@@ -247,7 +295,7 @@ const build = (state: GardState, labels: Labels): { root: Shape; facets: FacetOr
     if (kept.get(ext) != at) {
       const dropped = shape(ext, {
         ...base,
-        kind: kindOf(ext),
+        kind: classify(ext).kind,
         label: labelOf(ext),
         prec: p,
         value: `duplicate: kept at ${precedence(seen.get(ext) ?? prec)} precedence`,
@@ -261,29 +309,12 @@ const build = (state: GardState, labels: Labels): { root: Shape; facets: FacetOr
     // One item: shown in its parent's place, unless named.
     if (Array.isArray(ext) && ext.length == 1 && ownLabel(ext) == null)
       return row(ext[0], prec, `${at}.0`);
-    const made = shape(ext, { ...base, kind: kindOf(ext), label: labelOf(ext), prec: p });
+    const made = shape(ext, { ...base, kind: classify(ext).kind, label: labelOf(ext), prec: p });
     made.named = ownLabel(ext) != null;
     describe(made, ext);
     children(made, ext, prec, at);
     return made;
   };
-
-  const kindOf = (ext: unknown): ExtensionNode["kind"] =>
-    Array.isArray(ext)
-      ? "group"
-      : compartmentOf(ext)
-        ? "compartment"
-        : precedenceOf(ext)
-          ? "precedence"
-          : isField(ext)
-            ? "field"
-            : isDerived(ext)
-              ? "derived field"
-              : providerOf(ext)
-                ? "facet"
-                : isObject(ext) && "extension" in ext && ext.extension
-                  ? "object"
-                  : "unknown";
 
   /** The app's name for an extension: by `names` (itself, or its compartment), or its own. */
   const ownLabel = (ext: unknown): string | null => {
@@ -295,84 +326,95 @@ const build = (state: GardState, labels: Labels): { root: Shape; facets: FacetOr
     );
   };
 
+  const fieldName = (field: GardState.Field<unknown>) =>
+    Object.entries(labels.fields ?? {}).find(([, f]) => f == field)?.[0];
+
   const labelOf = (ext: unknown): string => {
+    const c = classify(ext);
     // `fields` first, as the Fields tab names a field.
-    const own =
-      (isField(ext) ? Object.entries(labels.fields ?? {}).find(([, f]) => f == ext)?.[0] : null) ??
-      ownLabel(ext);
+    const own = (c.kind == "field" ? fieldName(c.field) : null) ?? ownLabel(ext);
     if (own != null) return own;
-    const compartment = compartmentOf(ext);
-    const wrapped = precedenceOf(ext);
-    const provider = providerOf(ext);
-    if (Array.isArray(ext)) return `${ext.length} extensions`;
-    if (compartment)
-      return (
-        compartment.compartment.name ?? `compartment #${compartmentNumber(compartment.compartment)}`
-      );
-    if (wrapped) return precedence(wrapped.prec);
-    if (isField(ext)) {
-      const name = Object.entries(labels.fields ?? {}).find(([, f]) => f == ext)?.[0];
-      return name ?? ext.name ?? `field #${fields.indexOf(ext) + 1}`;
+    switch (c.kind) {
+      case "group":
+        return `${c.items.length} extensions`;
+      case "compartment":
+        return c.compartment.name ?? `compartment #${compartmentNumber(c.compartment)}`;
+      case "precedence":
+        return precedence(c.prec);
+      case "field":
+        return c.field.name ?? `field #${fields.indexOf(c.field) + 1}`;
+      case "derived field":
+        return c.field.name ?? `derived field #${derivedNumber(c.field)}`;
+      case "facet":
+        return facetLabel(c.provider.facet);
+      case "object":
+        return className(c.object) ?? "extension object";
+      case "unknown":
+        return "unknown extension";
     }
-    if (isDerived(ext)) return ext.name ?? `derived field #${derivedNumber(ext)}`;
-    if (provider) return facetLabel(provider.facet);
-    if (isObject(ext) && "extension" in ext && ext.extension)
-      return className(ext) ?? "extension object";
-    return "unknown extension";
   };
 
   /** A kept row's own values: a field's index, a facet's value and name, a source's index. */
   const describe = (made: Shape, ext: unknown) => {
     const { node } = made;
-    const compartment = compartmentOf(ext);
-    const wrapped = precedenceOf(ext);
-    const provider = providerOf(ext);
-    // Named, an array or a precedence says what it is in its value.
-    if (made.named && Array.isArray(ext)) node.value = `${ext.length} extensions`;
-    else if (made.named && wrapped) node.value = `${precedence(wrapped.prec)} precedence`;
-    if (compartment) {
-      const content = compartment.compartment.get(state) ?? compartment.inner;
-      if (content !== compartment.inner) node.value = "reconfigured";
-    } else if (isField(ext)) {
-      made.field = ext;
-      const index = fields.indexOf(ext);
-      node.field = index < 0 ? null : index;
-    } else if (isDerived(ext)) made.field = ext;
-    else if (provider) {
-      const name = facetName(provider.facet);
-      node.value = provider.isStatic
-        ? (preview(provider.value) ?? String(provider.value))
-        : "computed";
-      if (name && !facetsShown.has(provider.facet)) {
-        facetsShown.add(provider.facet);
-        node.facet = name;
-        made.facet = provider.facet;
+    const c = classify(ext);
+    switch (c.kind) {
+      // Named, an array or a precedence says what it is in its value.
+      case "group":
+        if (made.named) node.value = `${c.items.length} extensions`;
+        break;
+      case "precedence":
+        if (made.named) node.value = `${precedence(c.prec)} precedence`;
+        break;
+      case "compartment":
+        if ((c.compartment.get(state) ?? c.inner) !== c.inner) node.value = "reconfigured";
+        break;
+      case "field": {
+        made.field = c.field;
+        const index = fields.indexOf(c.field);
+        node.field = index < 0 ? null : index;
+        break;
       }
-      if (provider.isStatic && (provider.facet === pointSource || provider.facet === rangeSource)) {
-        const kind = provider.facet === pointSource ? "point" : "range";
-        const index = sources.findIndex((s) => s.kind == kind && s.fn === provider.value);
-        node.source = index < 0 ? null : index;
-      }
-    } else if (kindOf(ext) == "unknown") node.value = preview(ext);
+      case "derived field":
+        made.field = c.field;
+        break;
+      case "facet":
+        describeProvider(made, c.provider);
+        break;
+      case "object":
+        break;
+      case "unknown":
+        node.value = preview(ext);
+    }
+  };
+
+  /** A facet value's row: its value, its facet's name (on the first), a source's index. */
+  const describeProvider = (made: Shape, provider: Provider) => {
+    const { node } = made;
+    const name = facetName(provider.facet);
+    node.value = provider.isStatic
+      ? (preview(provider.value) ?? String(provider.value))
+      : "computed";
+    if (name && !facetsShown.has(provider.facet)) {
+      facetsShown.add(provider.facet);
+      node.facet = name;
+      made.facet = provider.facet;
+    }
+    if (provider.isStatic && (provider.facet === pointSource || provider.facet === rangeSource)) {
+      const kind = provider.facet === pointSource ? "point" : "range";
+      const index = sources.findIndex((s) => s.kind == kind && s.fn === provider.value);
+      node.source = index < 0 ? null : index;
+    }
   };
 
   /** The rows inside: walked at the paths `keptOccurrences` recorded. */
   const children = (made: Shape, ext: unknown, prec: number, at: string) => {
-    const compartment = compartmentOf(ext);
-    const wrapped = precedenceOf(ext);
-    const provider = providerOf(ext);
-    if (Array.isArray(ext)) ext.forEach((e, i) => add(made, e, prec, `${at}.${i}`));
-    else if (compartment)
-      contents(made, compartment.compartment.get(state) ?? compartment.inner, prec, `${at}.c`);
-    else if (wrapped) contents(made, wrapped.inner, wrapped.prec, `${at}.c`);
-    else if (isField(ext)) {
-      const provides = fieldProvides(ext);
-      if (provides) contents(made, provides, prec, `${at}.p`);
-    } else if (provider) {
-      const enabled = facetExtensions(provider.facet);
-      if (enabled) contents(made, enabled, DEFAULT, `${at}.e`);
-    } else if (isObject(ext) && "extension" in ext && ext.extension)
-      contents(made, ext.extension, prec, `${at}.x`);
+    const c = classify(ext);
+    if (c.kind == "group") c.items.forEach((e, i) => add(made, e, prec, `${at}.${i}`));
+    else {
+      const next = inside(c, state, prec);
+      if (next) contents(made, next.content, next.prec, `${at}.${next.step}`);
+    }
   };
 
   const root = shape(state.config.base, {

@@ -93,7 +93,11 @@ it("lists the configuration as Wordgard walks it", async () => {
   // facet.of(null) is static.
   expect(flat(root).filter((n) => n.value == "null")).toHaveLength(1);
   expect(flat(root).some((n) => n.value == "computed")).toBe(true);
-  expect(find(root, "compartment #1")?.children[0]).toMatchObject({ kind: "derived field" });
+  // No row inside: its `extension` getter returns the field itself.
+  expect(find(root, "compartment #1")?.children[0]).toMatchObject({
+    kind: "derived field",
+    children: [],
+  });
   expect(find(root, "Feature")?.children[0]).toMatchObject({ kind: "facet", value: "7" });
   expect(find(root, "GardState.readOnly")).toMatchObject({ facet: "GardState.readOnly" });
   expect(find(root, "Decoration.Point.source")).toMatchObject({ source: 0 });
