@@ -65,9 +65,8 @@ const setup = async () => {
     if (state.doc.resolve(pos).nodeAfter?.name == "Cell") cells.push(pos);
   const [a, b, d] = [cells[0], cells[1], cells[3]];
   if (a == null || b == null || d == null) throw new Error("No cells");
-  const dEnd = d + (state.doc.resolve(d).nodeAfter?.length ?? 0);
   // From cell d back to cell b: the right column.
-  const sel = CellSelection.between(state.doc, dEnd, b);
+  const sel = CellSelection.create(state.doc, d, b);
   if (!sel) throw new Error("No cell selection");
   editor.dispatch({ selection: sel });
   return { b, d };

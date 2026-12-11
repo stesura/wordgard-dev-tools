@@ -1,3 +1,9 @@
+## Unreleased
+
+### Bug fixes
+
+With a Wordgard that calls `connect` on a plugin added to a connected editor (after 0.7.0), an editor whose devtools plugin a reconfigure removed stayed in the panel.
+
 ## 0.2.0 (2026-11-11)
 
 ### Breaking changes

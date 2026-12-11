@@ -105,10 +105,21 @@ export const wordgardDevtools = (options: DevtoolsOptions = {}): GardState.Exten
     const provided = sharedListeners();
     return wordgardEditor.Wordgard.Plugin.define(
       (wg) => {
-        // Added by a reconfigure while connected: Wordgard calls `connect` before creating the
-        // value, so `connect` never runs for this instance.
-        if (wg.connected) register(wg);
-        return { connect: register, disconnect: unregister };
+        // Once per instance: added by a reconfigure while connected, Wordgard before 490d0ed never
+        // calls `connect`, later ones call it after creating the value.
+        let registered = false;
+        const connect = (editor: Wordgard) => {
+          if (registered) return;
+          registered = true;
+          register(editor);
+        };
+        const disconnect = (editor: Wordgard) => {
+          if (!registered) return;
+          registered = false;
+          unregister(editor);
+        };
+        if (wg.connected) connect(wg);
+        return { connect, disconnect };
       },
       () => provided
     );

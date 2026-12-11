@@ -22,10 +22,9 @@ it("sends a cell selection's anchor, head and cells", async () => {
     if (doc.resolve(pos).nodeAfter?.name == "Cell") cells.push(pos);
   const [a, b, c, d] = cells;
   if (a == null || b == null || c == null || d == null) throw new Error("No cells");
-  const cellEnd = d + (doc.resolve(d).nodeAfter?.length ?? 0);
 
   // From d back to a: the head is before the anchor.
-  const sel = CellSelection.between(doc, cellEnd, a);
+  const sel = CellSelection.create(doc, d, a);
   if (!sel) throw new Error("No cell selection");
   wg.dispatch({ selection: sel });
   const info = await ask({ type: "selection", id });
@@ -61,7 +60,7 @@ it("finds block cells, each holding a paragraph", async () => {
     if (doc.resolve(pos).nodeAfter?.name == "Cell") cells.push(pos);
   const [a, b] = cells;
   if (a == null || b == null) throw new Error("No cells");
-  const sel = CellSelection.between(doc, a, b + (doc.resolve(b).nodeAfter?.length ?? 0));
+  const sel = CellSelection.create(doc, a, b);
   if (!sel) throw new Error("No cell selection");
   wg.dispatch({ selection: sel });
   expect((await ask({ type: "selection", id })).cells).toMatchObject({

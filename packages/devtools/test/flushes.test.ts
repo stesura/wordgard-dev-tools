@@ -71,7 +71,7 @@ const sources = [
   decoratePlots({
     type: Paragraph,
     points: (_, point) => point(Decoration.Point.attributes({ class: "plot" }), 0),
-    refresh: (tr) => (tr.selection ? () => true : false),
+    refresh: (tr) => tr.selection != null,
   }),
 ];
 

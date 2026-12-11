@@ -170,7 +170,7 @@ it("replays cell selections", async () => {
     if (doc.resolve(pos).nodeAfter?.name == "Cell") cells.push(pos);
   const [a, , , d] = cells;
   if (a == null || d == null) throw new Error("No cells");
-  const cell = CellSelection.between(doc, a, d + (doc.resolve(d).nodeAfter?.length ?? 0));
+  const cell = CellSelection.create(doc, a, d);
   if (!cell) throw new Error("No cell selection");
   wg.dispatch({ selection: cell });
   type(wg, "y", doc.length - 2);
