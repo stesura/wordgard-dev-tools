@@ -12,7 +12,7 @@ Wordgard DevTools: a DevTools panel for Wordgard editors. MIT. The plan is `docs
   and its `references/wordgard.md`.
 - Checks: `npm run typecheck`, `npm run lint` (Rules of React), `npm test` (Vitest, Chromium
   through Playwright; run `npx playwright install chromium` once), `npm run build`,
-  `npm run compiler:check` (after build), `npm run dependency-check` (dependency-cruiser; rules in
+  `npm run compiler:check` (after build), `npm run check:deps` (dependency-cruiser; rules in
   `.dependency-cruiser.cjs`), `npm run format:check` (Prettier; `npm run format` fixes).
   `npm run check` runs the static ones. Demo: `npm run dev`.
 - Release: `npm run release:prepare -- X.Y.Z`, commit and push, `npm run release:publish`

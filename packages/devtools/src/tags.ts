@@ -5,6 +5,7 @@ import type { GardState } from "wordgard/state";
 import { renderElt, selectorText } from "./decorations.ts";
 import { tagFacetsOf, type TagFacets } from "./internals.ts";
 import type { TagDecorations } from "./protocol.ts";
+import type { TypeDecorations } from "./schema.ts";
 import { preview } from "./serialise.ts";
 
 // Loaded with the serialisers, on the first panel request. Tag decorations live in private facets
@@ -59,12 +60,6 @@ const evaluate = (fn: (tag: Node.Tag) => unknown, tag: Node.Tag) => {
 
 const isTagFunction = (value: unknown): value is (tag: Node.Tag) => unknown =>
   typeof value == "function";
-
-export type TypeDecorations = {
-  nodes: Map<Node.Type, TagDecorations>;
-  /** Mark types whose shape a decoration overrides: the shape it draws them with. */
-  marks: Map<Mark.Type, { shape: object }>;
-};
 
 /** What the editor's tag decorations do to each node type, and which mark shapes they override. */
 export const typeDecorations = (state: GardState): TypeDecorations => {

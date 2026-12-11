@@ -10,7 +10,6 @@ import type {
   TagDecorations,
 } from "./protocol.ts";
 import { toSafe } from "./serialise.ts";
-import type { TypeDecorations } from "./tags.ts";
 
 // Loaded with the serialisers, on the first panel request.
 
@@ -155,6 +154,12 @@ export const createQueryNamer = (schema: Schema) => {
 
 /** What the editor's state adds to its schema: tag decorations, atom-ness. */
 export type SchemaExtras = {
+export type TypeDecorations = {
+  nodes: Map<Node.Type, TagDecorations>;
+  /** Mark types whose shape a decoration overrides: the shape it draws them with. */
+  marks: Map<Mark.Type, { shape: object }>;
+};
+
   decorations: TypeDecorations;
   isAtom: (type: Node.Type) => boolean;
 };

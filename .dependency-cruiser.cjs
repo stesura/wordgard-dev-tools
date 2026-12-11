@@ -3,11 +3,10 @@ module.exports = {
   forbidden: [
     {
       name: "no-circular",
-      comment:
-        "Runtime cycles only: devtools' agent reaches its handlers through import() and types.",
+      comment: "Any cycle, type-only and import() included.",
       severity: "error",
       from: {},
-      to: { circular: true, viaOnly: { dependencyTypesNot: ["type-only", "dynamic-import"] } },
+      to: { circular: true },
     },
     {
       name: "not-to-unresolvable",

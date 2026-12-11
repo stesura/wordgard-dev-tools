@@ -2,12 +2,8 @@ import type { Wordgard } from "wordgard/editor";
 import * as wordgardEditor from "wordgard/editor";
 import type { GardState, Transaction } from "wordgard/state";
 import { isProduction } from "./production.ts";
-import {
-  currentRegistry,
-  ensureRegistry,
-  type NamedExtensions,
-  type NamedFields,
-} from "./registry.ts";
+import { ensureRegistry } from "./ensure-registry.ts";
+import { currentRegistry, type NamedExtensions, type NamedFields } from "./registry.ts";
 import { VERSION } from "./version.ts";
 
 export type DevtoolsOptions = {

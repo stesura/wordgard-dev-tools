@@ -22,7 +22,7 @@ jobs:
         run: npm run format:check
       - name: Dependency rules
         working-directory: wordgard-devtools
-        run: npm run dependency-check
+        run: npm run check:deps
       - name: README in step with the panel's guides
         working-directory: wordgard-devtools
         run: npm run readme:check

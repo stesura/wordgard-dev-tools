@@ -2,7 +2,15 @@ import { createContext, useContext } from "react";
 import type { WritableAtom } from "nanostores";
 import { asJSON, persistent } from "#stores/persistent.ts";
 import { isRecord } from "#lib/json.ts";
-import type { Orientation, Sizes, SplitKind } from "./split-pane.tsx";
+
+export type Orientation = "horizontal" | "vertical";
+export type Sizes = Record<Orientation, number>;
+
+/**
+ * A kind of split: where its sizes are saved, from what width (px) it's side by side, its pane's
+ * sizes (px).
+ */
+export type SplitKind = { key: string; wide: number; defaults: Sizes; min: Sizes };
 
 /**
  * What the panel saves for all its tabs and editors. One per mounted panel, read as it mounts, and

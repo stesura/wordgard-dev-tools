@@ -1,6 +1,5 @@
 import type { Wordgard } from "wordgard/editor";
 import type { GardState, Transaction } from "wordgard/state";
-import { createAgent } from "./agent.ts";
 import type { Push, Reply, Request, RequestType } from "./protocol.ts";
 
 // The registry is the contract between copies of this package on one page
@@ -56,6 +55,7 @@ export type Registry = {
 };
 
 declare global {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- merges into the DOM's Window
   interface Window {
     __WORDGARD_DEVTOOLS__?: Registry;
   }
@@ -64,7 +64,7 @@ declare global {
 const defaultName = (wg: Wordgard, id: number) =>
   wg.contentDOM.getAttribute("aria-label") || wg.dom.getAttribute("aria-label") || `editor #${id}`;
 
-const createRegistry = (): Registry => {
+export const createRegistry = (): Registry => {
   const editors = new Map<Wordgard, Entry>();
   const holds = new Map<Wordgard, number>();
   const ids = new WeakMap<Wordgard, number>();
@@ -147,13 +147,4 @@ export const currentRegistry = (): Registry | null => {
     );
   }
   return null;
-};
-
-/** The page's registry, created with its agent when there is none yet. */
-export const ensureRegistry = (): Registry | null => {
-  if (window.__WORDGARD_DEVTOOLS__) return currentRegistry();
-  const registry = createRegistry();
-  window.__WORDGARD_DEVTOOLS__ = registry;
-  registry.agent = createAgent(registry);
-  return registry;
 };

@@ -28,7 +28,7 @@ Run these before opening a pull request. CI runs the same ones.
 npm run format:check                         # Prettier (npm run format fixes it)
 npm run typecheck
 npm run lint                                 # the Rules of React, arrow functions
-npm run dependency-check                     # dependency-cruiser: the layers below
+npm run check:deps                           # dependency-cruiser: the layers below
 npm test                                     # Vitest in Chromium
 npm run build                                # packages, extension (Chrome and Firefox), demo
 npm run compiler:check                       # each build went through the React Compiler
@@ -66,7 +66,7 @@ Add or update tests for what you change. In every package:
 
 ## The panel's layout
 
-`packages/panel/src`, layered; `npm run dependency-check` enforces the rules (type-only imports
+`packages/panel/src`, layered; `npm run check:deps` enforces the rules (type-only imports
 are exempt, and so are tests in `__tests__`, which may import from any layer):
 
 - `tabs/<tab>/`: one folder per tab, its component beside its helpers and its source (what it

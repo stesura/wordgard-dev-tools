@@ -1,13 +1,9 @@
 import { useStore } from "@nanostores/react";
 import { useCallback, useRef, useState, type ReactNode } from "react";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "#components/ui/resizable";
-import { usePanelSettings } from "./panel-settings.tsx";
+import { usePanelSettings, type Orientation, type SplitKind } from "./panel-settings.tsx";
 
-export type Orientation = "horizontal" | "vertical";
-export type Sizes = Record<Orientation, number>;
-
-/** A kind of split: where its sizes are saved, from what width (px) it's side by side, its pane's sizes (px). */
-export type SplitKind = { key: string; wide: number; defaults: Sizes; min: Sizes };
+export type { Orientation, SplitKind };
 
 // Side by side from Tailwind's @2xl, the pane under the content below it.
 const MAIN: SplitKind = {
