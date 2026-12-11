@@ -67,6 +67,18 @@ describe("registry", () => {
     expect(registry().editors.size).toBe(0);
   });
 
+  it("merges a second plugin's field and value names into the entry", () => {
+    const count = GardState.Field.define({ create: () => 0, update: (n: number) => n });
+    const value = { extension: [] };
+    const wg = open([
+      wordgardDevtools({ fields: { count } }),
+      wordgardDevtools({ names: { value }, fields: { count } }),
+    ]);
+    const entry = registry().editors.get(wg);
+    expect(entry?.fields).toEqual({ count });
+    expect(entry?.names).toEqual({ value });
+  });
+
   it("keeps the entry until the last plugin is dropped", () => {
     const first = GardState.Compartment.define();
     const second = GardState.Compartment.define();

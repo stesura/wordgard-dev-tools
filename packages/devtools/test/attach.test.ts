@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { Wordgard } from "wordgard/editor";
 import { GardState } from "wordgard/state";
 import { attachDevtools, wordgardDevtools } from "../src/index.ts";
 import { editor, registry } from "./helpers.ts";
@@ -44,6 +45,20 @@ it("looks only under the given root", async () => {
   await vi.waitFor(() => expect(registry().editors.has(inside)).toBe(true));
   expect(registry().editors.has(outside)).toBe(false);
   box.remove();
+});
+
+it("says so, and attaches nothing, on a Wordgard without findFromDOM", () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const findFromDOM = Reflect.get(Wordgard, "findFromDOM");
+  Reflect.set(Wordgard, "findFromDOM", undefined);
+  try {
+    open();
+    expect(attachDevtools()).toEqual([]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("needs a Wordgard"));
+  } finally {
+    Reflect.set(Wordgard, "findFromDOM", findFromDOM);
+    warn.mockRestore();
+  }
 });
 
 it("attaches nothing when disabled", () => {

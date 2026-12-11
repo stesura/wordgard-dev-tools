@@ -204,6 +204,12 @@ it("pairs sources across a reconfigure: added, and a new function in the same sl
     wasted: false,
     set: { verdict: "updated", added: 1 },
   });
+  // Logged, an added source has no set before.
+  const logged = vi.spyOn(console, "log").mockImplementation(() => {});
+  await ask({ type: "logEntry", id, index: 1, part: "decorations" });
+  expect(logged.mock.calls[0]?.[1]).toContainEqual(
+    expect.objectContaining({ match: "added", before: undefined, after: expect.anything() })
+  );
 });
 
 it("works out a limited number of flushes per request, the rest pending", async () => {
@@ -248,7 +254,10 @@ it("has no verdicts for a row not drawn yet, and logs a flush's sets", async () 
   );
   wg.flush();
   const logged = vi.spyOn(console, "log").mockImplementation(() => {});
-  await ask({ type: "logEntry", id, index: 0, part: "decorations" });
+  failing = true;
+  await ask({ type: "logEntry", id, index: 0, part: "decorations" }).finally(
+    () => (failing = false)
+  );
   const [label, value] = logged.mock.calls[0] ?? [];
   expect(label).toBe("[wordgard-devtools] flush #1, decoration sources before and after");
   expect(value).toEqual(
@@ -257,6 +266,12 @@ it("has no verdicts for a row not drawn yet, and logs a flush's sets", async () 
         source: "Decoration.Point.source #6 (stale)",
         before: staleSet,
         after: staleSet,
+      }),
+      // A source that throws: what it threw.
+      expect.objectContaining({
+        source: "Decoration.Point.source #5 (throwing)",
+        before: new Error("boom"),
+        after: new Error("boom"),
       }),
     ])
   );

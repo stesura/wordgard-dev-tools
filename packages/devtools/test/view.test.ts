@@ -92,3 +92,25 @@ it("sends and logs a view element's outer HTML, a text node's text", async () =>
   ]);
   log.mockRestore();
 });
+
+it("logs the element drawing a node, else its nearest ancestor's", async () => {
+  const wg = editor(wordgardDevtools());
+  editors.push(wg);
+  const id = idOf(wg);
+  const logged = vi.spyOn(console, "log").mockImplementation(() => {});
+  await ask({ type: "logNodeDOM", id, path: [1] });
+  expect(logged.mock.calls.at(-1)).toEqual([
+    "[wordgard-devtools] Paragraph's element",
+    wg.contentDOM.querySelector("p"),
+  ]);
+  // A text leaf draws no element of its own.
+  await ask({ type: "logNodeDOM", id, path: [1, 0] });
+  expect(logged.mock.calls.at(-1)).toEqual([
+    "[wordgard-devtools] Text draws no element; Paragraph's",
+    wg.contentDOM.querySelector("p"),
+  ]);
+  await ask({ type: "logNodeDOM", id, path: [] });
+  expect(logged.mock.calls.at(-1)?.[1]).toBe(wg.contentDOM);
+  await expect(ask({ type: "logNodeDOM", id, path: [9] })).rejects.toThrow("No node at path [9]");
+  logged.mockRestore();
+});

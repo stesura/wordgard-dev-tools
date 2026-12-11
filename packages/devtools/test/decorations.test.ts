@@ -142,6 +142,37 @@ it("lists each source's decorations, where Wordgard applies them", async () => {
   });
 });
 
+it("details a widget shape, an untracked widget, empty attributes and inclusive ranges", async () => {
+  const { id } = open([
+    Decoration.Point.source.of(() =>
+      Decoration.Point.set([
+        [Decoration.Point.shape(marker.of("s")), 0],
+        [Decoration.Point.widget(marker.of("u"), { trackMode: undefined }), 3],
+        [Decoration.Point.attributes({}), 7],
+      ])
+    ),
+    Decoration.Range.source.of(() =>
+      Decoration.Range.set([
+        [Decoration.Range.attribute("data-a", "1", { inclusive: true }), 8, 14],
+        [Decoration.Range.attribute("data-b", "1", { inclusive: "end" }), 8, 14],
+      ])
+    ),
+  ]);
+  const { decorations } = await ask({ type: "decorations", id });
+  const details = (kind: string) =>
+    decorations.filter((item) => item.kind == kind).map((item) => item.details);
+  expect(details("shape")).toEqual([[["shape", "⟨widget⟩"]]]);
+  expect(details("widget")[0]).toContainEqual(["track", "never deleted"]);
+  // No attributes: nothing to list.
+  expect(details("attributes")).toEqual([[]]);
+  expect(details("range attribute")).toEqual(
+    expect.arrayContaining([
+      expect.arrayContaining([["inclusive", "start, end"]]),
+      expect.arrayContaining([["inclusive", "end"]]),
+    ])
+  );
+});
+
 it("puts a range over part of a text on that text, with the part", async () => {
   // "Hello " 8–14, "world" 14–19.
   const parts = () =>
@@ -244,6 +275,13 @@ it("logs a source, or one of its decorations, live", async () => {
     "[wordgard-devtools] Decoration.Point.source #1 (highlights), decoration at 3"
   );
   expect(logged.at(-1)?.[1]).toHaveProperty("widget");
+  // An unnamed source, and a range.
+  await ask({ type: "logDecoration", id, source: 2 });
+  expect(logged.at(-1)?.[0]).toBe("[wordgard-devtools] Decoration.Point.source #3");
+  await ask({ type: "logDecoration", id, source: 4, index: 0 });
+  expect(logged.at(-1)?.[0]).toBe(
+    "[wordgard-devtools] Decoration.Range.source #5 (ranges), decoration at 0–20"
+  );
   await expect(ask({ type: "logDecoration", id, source: 0, index: 99 })).rejects.toThrow(
     "no longer there"
   );

@@ -35,6 +35,10 @@ npm run compiler:check                       # each build went through the React
 npm run e2e -w wordgard-devtools-extension   # the built extension's panel against the demo
 ```
 
+For complexity, run `npm run coverage` then `npx fallow health` (not in CI). Coverage feeds
+fallow's CRAP scores: each package's tests, measuring its own source. The functions accepted
+above the limits are in `.fallowrc.jsonc`, each with its reason.
+
 The panel is compiled by the React Compiler in every build (`scripts/react-compiler.ts`), so
 don't add `useMemo`, `useCallback` or `memo` for speed. Keep them only where a value must stay
 the same object (ref callbacks that subscribe, and what they call). Long lists draw their rows

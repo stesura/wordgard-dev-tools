@@ -10,7 +10,7 @@
     // past that is it a finding.
     "maxCognitive": 25,
     "maxCyclomatic": 30,
-    // Measured CRAP scores: `npm run coverage` writes it.
+    // Measured CRAP scores: `npm run coverage` writes it (scripts/coverage.ts).
     "coverage": "coverage/coverage-final.json",
     // Tests, configs, build scripts, lint rules and the demo: outside the coverage run, so every
     // branch counts as untested.
@@ -22,6 +22,42 @@
       "scripts/**",
       "eslint/**",
       "demo/**",
+    ],
+    // Accepted at their current scores, so any added complexity shows again.
+    "thresholdOverrides": [
+      {
+        "files": ["packages/devtools/src/decorations.ts"],
+        "functions": ["detailsOf"],
+        "maxCyclomatic": 31,
+        "maxCognitive": 36,
+        // CRAP can't go below the cyclomatic score; a function at the limit is reported.
+        "maxCrap": 32,
+        "reason": "A flat list of independent checks, one per decoration field.",
+      },
+      {
+        "files": ["packages/panel/src/tabs/extensions/extensions.tsx"],
+        "functions": ["Extensions"],
+        "maxCognitive": 43,
+        "reason": "A tab component: what's left is its markup's conditionals.",
+      },
+      {
+        "files": ["packages/panel/src/tabs/log/log.tsx"],
+        "functions": ["Log"],
+        "maxCognitive": 33,
+        "reason": "A tab component: what's left is its markup's conditionals.",
+      },
+      {
+        "files": ["packages/panel/src/tabs/structure/structure.tsx"],
+        "functions": ["Structure"],
+        "maxCognitive": 33,
+        "reason": "A tab component: what's left is its markup's conditionals.",
+      },
+      {
+        "files": ["packages/panel/src/tabs/schema/schema.tsx"],
+        "functions": ["Schema"],
+        "maxCognitive": 30,
+        "reason": "A tab component: what's left is its markup's conditionals.",
+      },
     ],
   },
 }
