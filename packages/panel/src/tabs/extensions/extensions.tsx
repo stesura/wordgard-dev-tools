@@ -29,7 +29,9 @@ import {
   search,
 } from "./extension-tree.ts";
 import { ExtensionMenu, type ExtensionTarget } from "./extension-menu.tsx";
-import { ExtensionPane, ROW, Row } from "./extension-views.tsx";
+import { ExtensionPane, Row } from "./extension-views.tsx";
+import { ROW } from "#components/tree-row";
+import { toggled, treeKey } from "#lib/tree.ts";
 import { createExtensionsSource } from "./extensions-source.ts";
 import { createKeymapSource } from "./keymap-source.ts";
 import { KeymapPane } from "./keymap-pane.tsx";
@@ -201,52 +203,28 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
 
   const toggle = (id: string) => {
     const closing = !collapsed.has(id);
-    setCollapsed((ids) => {
-      const next = new Set(ids);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+    setCollapsed((ids) => toggled(ids, id));
     if (closing && selected != null && selected.startsWith(`${id}.`)) select(id);
   };
 
-  const focusLine = (position: number) => {
-    const line = lines[Math.max(0, Math.min(lines.length - 1, position))];
-    if (!line) return;
-    select(line.id);
-    keepRowInView(scrollElement, lines.indexOf(line), ROW);
-  };
-
-  // As in a tree: Right opens a closed row or goes to its first child, Left closes or goes up.
+  // As in a tree. Escape clears the selection.
   const onKeyDown = (event: KeyboardEvent) => {
     menu.onKeyDown(event);
     if (event.defaultPrevented) return;
-    const position = lines.findIndex((line) => line.id == selected);
-    const line = lines[position];
-    const moves: Partial<Record<string, number>> = {
-      ArrowDown: position + 1,
-      ArrowUp: position - 1,
-      Home: 0,
-      End: lines.length - 1,
-    };
-    const target = moves[event.key];
-    if (target != null) {
-      event.preventDefault();
-      focusLine(target);
-    } else if (line && event.key == "ArrowRight" && line.node.children.length) {
-      event.preventDefault();
-      if (line.collapsed) toggle(line.id);
-      else focusLine(position + 1);
-    } else if (event.key == "Escape" && selected != null) {
+    if (event.key == "Escape" && selected != null) {
       event.preventDefault();
       select(null);
-    } else if (line && event.key == "ArrowLeft") {
-      event.preventDefault();
-      if (line.node.children.length && !line.collapsed) toggle(line.id);
-      else {
-        const parent = ancestorsOf(line.id).at(-1);
-        if (parent != null) focusLine(lines.findIndex((other) => other.id == parent));
-      }
+      return;
     }
+    treeKey(event, lines, selected, {
+      folder: (line) => line.node.children.length > 0,
+      parent: (line) => ancestorsOf(line.id).at(-1) ?? null,
+      toggle,
+      focus: (line, position) => {
+        select(line.id);
+        keepRowInView(scrollElement, position, ROW);
+      },
+    });
   };
 
   // A match opens the rows holding it, is selected and scrolled to.

@@ -109,7 +109,8 @@ it("links a field to the Fields tab, and a source's decorations to the Structure
   await until(() => pane()?.querySelector("[aria-label='Decorations'] li"));
   pane()?.querySelector<HTMLButtonElement>("[aria-label='Decorations'] li button")?.click();
   await until(() => tab("Structure")?.getAttribute("aria-selected") == "true");
-  expect(localStorage.getItem("wordgard-devtools:structure-decorations")).toBe("true");
+  // Set on the tab's reveal, after it shows.
+  await until(() => localStorage.getItem("wordgard-devtools:structure-decorations") == "true");
 });
 
 it("moves through the tree with the keys", async () => {

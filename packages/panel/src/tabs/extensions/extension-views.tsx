@@ -2,7 +2,8 @@ import type { ExtensionNode, FacetOrder, Path } from "@stesura/wordgard-dev-tool
 import { paneHeader } from "#components/pane-header";
 import { cn } from "cn";
 import type { KeyboardEvent } from "react";
-import { ChevronDownIcon, ChevronRightIcon, XMarkIcon } from "#icons";
+import { XMarkIcon } from "#icons";
+import { TreeRow } from "#components/tree-row";
 import { IconButton } from "#components/icon-button";
 import { GuidePopover } from "#components/guide-popover";
 import { EXTENSION_DETAIL } from "../../guides/guides.ts";
@@ -12,10 +13,6 @@ import type { MenuAnchor } from "#lib/menu-anchor.ts";
 import type { Line } from "./extension-tree.ts";
 import type { RowValues } from "./extensions-source.ts";
 import { facetNote } from "./facet-notes.ts";
-
-// The chevron's target is 24 × 24 (WCAG 2.5.8): the row is its height.
-export const ROW = 24;
-const INDENT = 14;
 
 const KIND_COLOUR: Partial<Record<ExtensionNode["kind"], string>> = {
   field: "text-green-700 dark:text-green-400",
@@ -40,45 +37,18 @@ export const Row = ({
   onToggle: (id: string) => void;
 }) => {
   const { node } = line;
-  const folder = node.children.length > 0;
   return (
-    <div
+    <TreeRow
       id={`extension-${line.id}`}
-      role="treeitem"
-      aria-level={line.depth + 1}
-      aria-expanded={folder ? !line.collapsed : undefined}
-      aria-selected={selected}
-      aria-posinset={line.position}
-      aria-setsize={line.siblings}
-      data-extension={line.id}
-      className={cn(
-        "absolute inset-x-0 top-0 flex cursor-default items-center gap-1 pr-2 font-mono text-xs whitespace-nowrap",
-        match || (selected && "bg-accent"),
-        // Not by its tint alone (1.1:1): a bar, wider under a match's inset outline.
-        selected &&
-          (match
-            ? "shadow-[inset_5px_0_0_var(--color-ring)]"
-            : "shadow-[inset_3px_0_0_var(--color-ring)]")
-      )}
-      style={{ height: ROW, transform: `translateY(${start}px)`, paddingLeft: line.depth * INDENT }}
+      data="extension"
+      line={line}
+      folder={node.children.length > 0}
+      start={start}
+      selected={selected}
+      focused={selected}
+      match={match}
+      onToggle={onToggle}
     >
-      <span className="-mr-1 flex size-6 shrink-0 items-center justify-center text-muted-foreground [&_svg]:size-3">
-        {folder && (
-          // For the mouse: the item's aria-expanded says it, and its name mustn't start with it.
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-hidden="true"
-            className="flex size-6 cursor-pointer items-center justify-center"
-            onClick={(event) => {
-              event.stopPropagation();
-              onToggle(line.id);
-            }}
-          >
-            {line.collapsed ? <ChevronRightIcon /> : <ChevronDownIcon />}
-          </button>
-        )}
-      </span>
       <span
         className={cn(
           "shrink-0",
@@ -103,7 +73,7 @@ export const Row = ({
       {node.more > 0 && !line.collapsed && (
         <span className="text-muted-foreground">(+{node.more} not shown)</span>
       )}
-    </div>
+    </TreeRow>
   );
 };
 

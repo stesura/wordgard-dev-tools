@@ -51,7 +51,7 @@ When I ask you to write handoff, write it in chat, don't write in a file.
 
 When you implement a plan that is in /docs or any large bit of work that modified a lot of files or was complex; when the work is implemented and your checks are green:
 
-1. **Launch a Fable audit.** Use the Agent tool with `model: "fable"`, in the background. Fable only audits; it must not edit files, commit or stash. It has no context, so its prompt must be self-contained:
+1. **Launch an opus audit.** Use the Agent tool with `model: "opus 5.5" with medium reasoning`, in the background. Fable only audits; it must not edit files, commit or stash. It has no context, so its prompt must be self-contained:
    - What changed and why: [one paragraph, or "summarise the task above"].
    - The files changed (`git status`, `git diff`).
    - What to scrutinise: [the risky parts, e.g. "edge cases in X, the interaction with Y, test fidelity"].
@@ -59,7 +59,7 @@ When you implement a plan that is in /docs or any large bit of work that modifie
    - The project rules (CLAUDE.md).
    - The output format: findings most severe first, each with file:line, a concrete failure scenario, and "confirmed" (traced or run) or "plausible".
 
-2. **Verify each finding yourself.** Don't take the audit on trust: check every finding against the code, or by running it. Fix the ones that hold up. Reject the rest with a reason. You make all the changes; Fable doesn't.
+2. **Verify each finding yourself.** Don't take the audit on trust: check every finding against the code, or by running it. Fix the ones that hold up. Reject the rest with a reason. You make all the changes; not the auditing agent.
 
 3. **Re-run your checks** after the fixes. Re-audit only if the fixes were substantial.
 
@@ -67,7 +67,7 @@ When you implement a plan that is in /docs or any large bit of work that modifie
 
 5. **Report:**
    - what you implemented;
-   - each Fable finding, marked accepted (and fixed) or rejected, with the reason;
+   - each finding, marked accepted (and fixed) or rejected, with the reason;
    - the final check results;
    - a short commit message and a short description;
    - if there is a next step, a handoff prompt for the next agent to take over.

@@ -2,7 +2,8 @@ import { whileShown } from "#stores/while-shown.ts";
 import { LoadError } from "#components/load-error";
 import { cn } from "cn";
 import { ClipboardDocumentIcon, NoSymbolIcon, RecordIcon, PauseIcon } from "#icons";
-import { CLOSING_MS, NoticeBar, type Notice } from "#components/notice-bar";
+import { NoticeBar } from "#components/notice-bar";
+import { useNotice } from "#hooks/use-notice.ts";
 import { copyRepro } from "./copy-repro.ts";
 import { useCallback, useRef, useState, type KeyboardEvent } from "react";
 import { SLOW_MS } from "@stesura/wordgard-dev-tools";
@@ -39,21 +40,14 @@ export const Log = ({ store, editorId }: { store: PanelStore; editorId: number }
   const [selected, setSelected] = useState<number | null>(null);
   const scroller = useRef<HTMLDivElement | null>(null);
 
-  // A copied repro, or why not: shown until closed, replaced, or the tab or editor changes. Its
-  // close eases out on a timer.
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const closingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const notify = (next: Notice) => {
-    clearTimeout(closingTimer.current);
-    setNotice(next);
-  };
-  // Focus goes to the list: the button it was on goes.
-  const closeNotice = () => {
-    clearTimeout(closingTimer.current);
-    setNotice((shown) => shown && { ...shown, closing: true });
-    closingTimer.current = setTimeout(() => setNotice(null), CLOSING_MS);
-    scroller.current?.querySelector<HTMLElement>("[role='listbox']")?.focus();
-  };
+  // A copied repro, or why not: shown until closed, replaced, or the tab or editor changes. Focus
+  // goes to the list.
+  const {
+    notice,
+    notify,
+    close: closeNotice,
+    clear: clearNotice,
+  } = useNotice(() => scroller.current?.querySelector<HTMLElement>("[role='listbox']")?.focus());
   // State, not only a ref: the list may mount a render after this component (the split pane
   // measures first), and the rows are read from it when this component renders.
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
@@ -133,10 +127,7 @@ export const Log = ({ store, editorId }: { store: PanelStore; editorId: number }
         // An editor list change may be this editor reconnecting with a new log, under the same id.
         reconnect: true,
         // The tabs stay mounted: the banner would wait for the tab's return.
-        onHide: () => {
-          clearTimeout(closingTimer.current);
-          setNotice(null);
-        },
+        onHide: clearNotice,
         // An entry another tab links to (a field's change): selected once its rows are in, and
         // the list focused (the link that asked is in a hidden tab).
         onReveal: () => {
@@ -163,7 +154,7 @@ export const Log = ({ store, editorId }: { store: PanelStore; editorId: number }
         scroller.current = null;
       };
     },
-    [store, editorId, source, select, savedFilters]
+    [store, editorId, source, select, savedFilters, clearNotice]
   );
 
   // The row a menu opens on is selected.

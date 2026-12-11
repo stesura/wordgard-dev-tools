@@ -15,7 +15,9 @@ import { Tip } from "#components/tip";
 import { createDomSource } from "./dom-source.ts";
 import { keepRowInView, useRows } from "#hooks/use-rows.ts";
 import { flatten, folders, lineOf, search } from "./dom-lines.ts";
-import { ROW, Row } from "./dom-row.tsx";
+import { Row } from "./dom-row.tsx";
+import { ROW } from "#components/tree-row";
+import { toggled, treeKey } from "#lib/tree.ts";
 import { DomMenu, type DomTarget } from "./dom-menu.tsx";
 
 /**
@@ -78,9 +80,7 @@ export const Dom = ({ store, editorId }: { store: PanelStore; editorId: number }
 
   const toggle = (id: string) => {
     const closing = !collapsed.has(id);
-    const next = new Set(collapsedNow.current);
-    if (!next.delete(id)) next.add(id);
-    setCollapsed(next);
+    setCollapsed(toggled(collapsedNow.current, id));
     if (closing && focused != null && focused.startsWith(id ? `${id}.` : "") && focused != id)
       setFocused(id);
   };
@@ -116,13 +116,6 @@ export const Dom = ({ store, editorId }: { store: PanelStore; editorId: number }
     [store, editorId, source, hide, showLine]
   );
 
-  const focusLine = (position: number) => {
-    const line = lines[Math.max(0, Math.min(lines.length - 1, position))];
-    if (!line) return;
-    select(line.id);
-    keepRowInView(scrollElement, lines.indexOf(line), ROW);
-  };
-
   // The line a menu opens on is selected (and outlined).
   const [menu] = useState(() =>
     createMenuAnchor<DomTarget>(
@@ -147,29 +140,15 @@ export const Dom = ({ store, editorId }: { store: PanelStore; editorId: number }
       clear();
       return;
     }
-    const position = lines.findIndex((line) => line.id == focused);
-    const line = lines[position];
-    const moves: Partial<Record<string, number>> = {
-      ArrowDown: position + 1,
-      ArrowUp: position - 1,
-      Home: 0,
-      End: lines.length - 1,
-    };
-    const target = moves[event.key];
-    const folder = line != null && line.node.children.length > 0;
-    if (target != null) {
-      event.preventDefault();
-      focusLine(target);
-    } else if (line && folder && event.key == "ArrowRight") {
-      event.preventDefault();
-      if (line.collapsed) toggle(line.id);
-      else focusLine(position + 1);
-    } else if (line && event.key == "ArrowLeft") {
-      event.preventDefault();
-      if (folder && !line.collapsed) toggle(line.id);
-      else if (line.id)
-        focusLine(lines.findIndex((other) => other.id == line.id.replace(/\.?\d+$/, "")));
-    }
+    treeKey(event, lines, focused, {
+      folder: (line) => line.node.children.length > 0,
+      parent: (line) => (line.id ? line.id.replace(/\.?\d+$/, "") : null),
+      toggle,
+      focus: (line, position) => {
+        select(line.id);
+        keepRowInView(scrollElement, position, ROW);
+      },
+    });
   };
 
   const active = indices.some((index) => lines[index]?.id == focused) ? focused : null;

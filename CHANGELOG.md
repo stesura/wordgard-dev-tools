@@ -4,6 +4,8 @@
 
 With a Wordgard that calls `connect` on a plugin added to a connected editor (after 0.7.0), an editor whose devtools plugin a reconfigure removed stayed in the panel.
 
+In the Extensions tree, a row's chevron no longer takes focus when clicked, as in the DOM and State trees, and the chevron has a name (Expand or Collapse).
+
 ## 0.2.0 (2026-11-11)
 
 ### Breaking changes

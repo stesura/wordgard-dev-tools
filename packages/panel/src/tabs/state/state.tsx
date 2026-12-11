@@ -6,7 +6,7 @@ import { LoadError } from "#components/load-error";
 import { fire } from "../../transport.ts";
 import { useStore } from "@nanostores/react";
 import { ArrowDownTrayIcon, ArrowUpTrayIcon, CodeBracketIcon, CommandLineIcon } from "#icons";
-import { useCallback, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useState, type KeyboardEvent } from "react";
 import type { Path } from "@stesura/wordgard-dev-tools";
 import { CopyButton } from "#components/copy-button";
 import { createMenuAnchor } from "#lib/menu-anchor.ts";
@@ -16,11 +16,14 @@ import { createStateSource } from "./state-source.ts";
 import type { PanelStore } from "#stores/panel-store.ts";
 import { keepRowInView, useRows } from "#hooks/use-rows.ts";
 import { download, fileName, replaceFrom } from "./state-file.ts";
-import { CLOSING_MS, NoticeBar, type Notice } from "#components/notice-bar";
+import { NoticeBar } from "#components/notice-bar";
 import { type Line, ROOT, childOf, containers, flatten, keysOf, search } from "./json-lines.ts";
 import { copy } from "#lib/clipboard.ts";
 import { selectedText } from "#lib/selected-text.ts";
-import { ROW, Row } from "./state-row.tsx";
+import { Row } from "./state-row.tsx";
+import { ROW } from "#components/tree-row";
+import { toggled, treeKey } from "#lib/tree.ts";
+import { useNotice } from "#hooks/use-notice.ts";
 import { type MenuTarget, StateMenu } from "./state-menu.tsx";
 
 /**
@@ -33,21 +36,6 @@ export const State = ({ store, editorId }: { store: PanelStore; editorId: number
   // The state is an object: null until the first load.
   const loaded = json != null;
 
-  // The outcome of a replace: shown until closed, replaced, or the tab or editor changes. Its close
-  // eases out on a timer, not transitionend: that doesn't fire with reduced motion.
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const closingTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const notify = (next: Notice) => {
-    clearTimeout(closingTimer.current);
-    setNotice(next);
-  };
-  // Focus goes to the tree: the button it was on goes.
-  const closeNotice = () => {
-    clearTimeout(closingTimer.current);
-    setNotice((shown) => shown && { ...shown, closing: true });
-    closingTimer.current = setTimeout(() => setNotice(null), CLOSING_MS);
-    scrollElement?.focus();
-  };
   const editorName = () =>
     store.state.get().editors.find((editor) => editor.id == editorId)?.name ?? "editor";
 
@@ -56,6 +44,14 @@ export const State = ({ store, editorId }: { store: PanelStore; editorId: number
   const [focused, setFocused] = useState<string | null>(null);
   // State: the rows are read from it when this component renders.
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
+  // The outcome of a replace: shown until closed, replaced, or the tab or editor changes. Focus
+  // goes to the tree.
+  const {
+    notice,
+    notify,
+    close: closeNotice,
+    clear: clearNotice,
+  } = useNotice(() => scrollElement?.focus());
   const lines = loaded ? flatten(json, collapsed) : [];
 
   const { indices, height } = useRows(scrollElement, lines.length, ROW);
@@ -80,11 +76,7 @@ export const State = ({ store, editorId }: { store: PanelStore; editorId: number
   // Closing an object that holds the focused line moves focus to it.
   const toggle = (id: string) => {
     const closing = !collapsed.has(id);
-    setCollapsed((ids) => {
-      const next = new Set(ids);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+    setCollapsed((ids) => toggled(ids, id));
     if (closing && focused != null && (focused.startsWith(`${id}/`) || focused == `${id}#`))
       setFocused(id);
   };
@@ -109,8 +101,7 @@ export const State = ({ store, editorId }: { store: PanelStore; editorId: number
         // The tabs stay mounted: the banner would wait for the tab's return.
         onHide: () => {
           outline.hide();
-          clearTimeout(closingTimer.current);
-          setNotice(null);
+          clearNotice();
         },
       });
       // The outline follows a path: after an edit it could be another node's.
@@ -123,15 +114,8 @@ export const State = ({ store, editorId }: { store: PanelStore; editorId: number
         stopDoc();
       };
     },
-    [store, editorId, source, outline]
+    [store, editorId, source, outline, clearNotice]
   );
-
-  const focusLine = (position: number) => {
-    const line = lines[Math.max(0, Math.min(lines.length - 1, position))];
-    if (!line) return;
-    setFocused(line.id);
-    keepRowInView(scrollElement, lines.indexOf(line), ROW);
-  };
 
   // As in a tree: Right opens a closed object, Left closes an open one or goes to its parent.
   const onKeyDown = (event: KeyboardEvent) => {
@@ -153,33 +137,21 @@ export const State = ({ store, editorId }: { store: PanelStore; editorId: number
       );
       return;
     }
-    const position = lines.findIndex((line) => line.id == focused);
-    const line = lines[position];
-    const moves: Partial<Record<string, number>> = {
-      ArrowDown: position + 1,
-      ArrowUp: position - 1,
-      Home: 0,
-      End: lines.length - 1,
-    };
-    const target = moves[event.key];
-    if (target != null) {
-      event.preventDefault();
-      focusLine(target);
-    } else if (line && event.key == "ArrowRight" && line.kind == "open" && line.size > 0) {
-      // Opens a closed object; in an open one, goes to its first entry.
-      event.preventDefault();
-      if (line.collapsed) toggle(line.id);
-      else focusLine(position + 1);
-    } else if (line && event.key == "ArrowLeft") {
-      event.preventDefault();
-      if (line.kind == "open" && line.size > 0 && !line.collapsed) toggle(line.id);
-      else if (line.id != ROOT) {
-        // A closing line goes to its opening, others to their parent.
-        const target =
-          line.kind == "close" ? line.id.slice(0, -1) : line.id.replace(/\/[^/]*$/, "");
-        focusLine(lines.findIndex((other) => other.id == target));
-      }
-    }
+    treeKey(event, lines, focused, {
+      folder: (line) => line.kind == "open" && line.size > 0,
+      // A closing line goes to its opening, others to their parent.
+      parent: (line) =>
+        line.id == ROOT
+          ? null
+          : line.kind == "close"
+            ? line.id.slice(0, -1)
+            : line.id.replace(/\/[^/]*$/, ""),
+      toggle,
+      focus: (line, position) => {
+        setFocused(line.id);
+        keepRowInView(scrollElement, position, ROW);
+      },
+    });
   };
 
   // A match opens the objects holding it, takes focus and scrolls into view.
