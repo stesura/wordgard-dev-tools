@@ -21,9 +21,13 @@ Wordgard DevTools: a DevTools panel for Wordgard editors. MIT. The plan is `docs
 - Panel layout (`packages/panel/src`): `tabs/<tab>/`, `panel/`, `components/` (shadcn in
   `components/ui/`), `hooks/`, `stores/` (nanostores), `lib/` (no React), `guides/*.md` (the
   guides, in markdown). Layers, tests and the `shadcn add` steps are in CONTRIBUTING.md.
-- Tests, in every package: unit tests beside their module in `__tests__/<module>.spec.ts`;
-  integration tests (editors on a page) in `test/*.test.ts`; the extension's end to end in
-  `e2e/*.test.ts`.
+- Page side layout (`packages/devtools/src`): `page/` (plugin, registry), `agent/` (request
+  handling), `protocol/` (wire types, by domain), `shared/` (helpers the serialisers share), and
+  one folder per tab's serialisers (`state/`, `log/`, `schema/`, …).
+- Tests, in every package, always in a `__tests__/` folder beside what they test (lint enforces
+  it): unit tests `<module>.spec.ts`; integration tests (editors on a page) `<what>.test.ts`, or
+  `<what>.<scenario>.test.ts`, their shared setup in `<what>-fixture.ts`; the extension's end to
+  end `*.e2e.test.ts`. Helpers shared by a package's tests: `src/__tests__/helpers.ts`.
 - End to end: `npm run e2e -w wordgard-devtools-extension` builds the extension and the demo, then
   drives the extension's panel page (opened with `?tabId=`) against the demo in Chromium.
 - Extension: background routes between the panel and one bridge per frame; the bridge (isolated

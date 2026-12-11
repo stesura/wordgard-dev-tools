@@ -14,19 +14,11 @@
     "coverage": "coverage/coverage-final.json",
     // Tests, configs, build scripts, lint rules and the demo: outside the coverage run, so every
     // branch counts as untested.
-    "ignore": [
-      "**/test/**",
-      "**/e2e/**",
-      "**/__tests__/**",
-      "**/*.config.ts",
-      "scripts/**",
-      "eslint/**",
-      "demo/**",
-    ],
+    "ignore": ["**/__tests__/**", "**/*.config.ts", "scripts/**", "eslint/**", "demo/**"],
     // Accepted at their current scores, so any added complexity shows again.
     "thresholdOverrides": [
       {
-        "files": ["packages/devtools/src/decorations.ts"],
+        "files": ["packages/devtools/src/decorations/decorations.ts"],
         "functions": ["detailsOf"],
         "maxCyclomatic": 31,
         "maxCognitive": 36,

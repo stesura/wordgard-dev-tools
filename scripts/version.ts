@@ -14,7 +14,7 @@ const sections = ["dependencies", "devDependencies", "peerDependencies"];
 type Manifest = { name: string; version?: string } & { [section: string]: unknown };
 
 // The agent announces it to the panel.
-const constant = `${root}packages/devtools/src/version.ts`;
+const constant = `${root}packages/devtools/src/page/version.ts`;
 const constantPattern = /(export const VERSION = )"([^"]*)"/;
 
 const file = (dir: string) => `${root}${dir}/package.json`;
@@ -43,7 +43,7 @@ const versions = () =>
     })
     .concat([
       [
-        "packages/devtools/src/version.ts VERSION",
+        "packages/devtools/src/page/version.ts VERSION",
         readFileSync(constant, "utf8").match(constantPattern)?.[2] ?? "",
       ],
     ]);

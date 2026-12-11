@@ -25,7 +25,7 @@ module.exports = {
           "^scripts/",
           // WXT entrypoints are found by convention, not imported.
           "^packages/extension/entrypoints/",
-          "(^|/)(test|e2e|__tests__)/",
+          "(^|/)__tests__/",
         ],
       },
       to: {},
@@ -40,8 +40,8 @@ module.exports = {
     {
       name: "not-to-test",
       severity: "error",
-      from: { path: "^(packages/[^/]+|demo)/(src|entrypoints)/" },
-      to: { path: "(^|/)(test|e2e|__tests__)/" },
+      from: { path: "^(packages/[^/]+|demo)/(src|entrypoints)/", pathNot: "/__tests__/" },
+      to: { path: "(^|/)__tests__/" },
     },
     {
       name: "devtools-framework-free",

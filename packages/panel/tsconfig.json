@@ -9,5 +9,5 @@
       "#stores/*": ["./src/stores/*"]
     }
   },
-  "include": ["src", "test", "*.ts"]
+  "include": ["src", "*.ts"]
 }

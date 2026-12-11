@@ -2,7 +2,7 @@ import { playwright } from "@vitest/browser-playwright";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vitest/config";
 import { defaultClientConditions, searchForWorkspaceRoot } from "vite";
-import { runNode } from "./test/node-command.ts";
+import { runNode } from "./src/__tests__/node-command.ts";
 
 // `import("../src/index.ts?copy=b")` loads a second copy of the package: the
 // query is carried to every relative import below it.
@@ -48,8 +48,8 @@ export default defineConfig({
     ],
   },
   test: {
-    // Integration tests (editors on a page) in test/; unit tests beside their module, in __tests__.
-    include: ["test/**/*.test.ts", "src/**/__tests__/*.spec.ts"],
+    // Beside their module, in __tests__: unit specs and integration tests (editors on a page).
+    include: ["src/**/__tests__/*.{spec,test}.ts"],
     browser: {
       enabled: true,
       provider: playwright(),

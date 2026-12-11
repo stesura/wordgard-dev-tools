@@ -48,13 +48,17 @@ A component the compiler can't compile fails the build: a broken Rule of React (
 says which), a construct the compiler doesn't support yet, or an `eslint-disable` of a
 `react-hooks` rule inside it. Rewrite it; opt it out with `"use no memo"` only as a last resort.
 
-Add or update tests for what you change. In every package:
+Add or update tests for what you change. In every package, a test sits in a `__tests__` folder
+beside the code it tests (`npm run lint` enforces it):
 
-- unit tests, which call a module directly, sit beside it in a `__tests__` folder and are named
-  `<module>.spec.ts` (`src/lib/__tests__/paths.spec.ts` tests `src/lib/paths.ts`);
-- larger tests are named `<what>.test.ts`: integration tests, which put editors on a page (and,
-  in the panel, mount it), in the package's `test/`; the extension's end-to-end tests, which
-  drive the built extension, in `packages/extension/e2e/`.
+- unit tests, which call a module directly, are named `<module>.spec.ts`
+  (`src/lib/__tests__/paths.spec.ts` tests `src/lib/paths.ts`);
+- integration tests, which put editors on a page (and, in the panel, mount it), are named
+  `<what>.test.ts` (`src/tabs/log/__tests__/log.test.ts`); a long one is split by scenario
+  (`log.filters.test.ts`), its shared setup in `log-fixture.ts`;
+- the extension's end-to-end tests, which drive the built extension, are named
+  `<what>.e2e.test.ts` (`npm run e2e` runs them, not `npm test`);
+- helpers shared across a package's tests are in `src/__tests__/helpers.ts`.
 
 ## Code style
 

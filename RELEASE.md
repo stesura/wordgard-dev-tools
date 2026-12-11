@@ -26,7 +26,7 @@ On `main`, up to date with `origin/main`, nothing uncommitted:
 1. `npm run release:prepare -- 0.2.0`
    - names `## Unreleased` in `CHANGELOG.md` after the version and today's date;
    - sets the version in both packages, in every workspace that refers to them, in the agent's
-     `VERSION` (`packages/devtools/src/version.ts`) and in the lockfile (`npm run release:version`);
+     `VERSION` (`packages/devtools/src/page/version.ts`) and in the lockfile (`npm run release:version`);
    - runs `npm run check`, `npm test`, `npm run build` and `npm run compiler:check`.
 2. Review the changes, commit and push.
 3. `npm run release:publish`

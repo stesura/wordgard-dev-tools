@@ -61,7 +61,7 @@ selection bar's type links via `TypeLink`'s `target24`).
 - Messages stay until closed or the tab, panel or editor changes.
 - `prefers-reduced-motion`: `motion-reduce:` on the panel's animations; a rule at the end of
   `styles.css` cuts shadcn's zoom/slide/blur to a fade. Colour changes stay.
-- Test with CDP `Emulation.setEmulatedMedia` (`test/media.test.ts`) or Playwright
+- Test with CDP `Emulation.setEmulatedMedia` (`packages/panel/src/__tests__/media.test.ts`) or Playwright
   `newContext({ forcedColors: "active" })`.
 
 ## Screen readers

@@ -21,12 +21,11 @@ import { testLocationRule } from "./eslint/rules/test-location.js";
 
 const code = "{ts,tsx,js,cjs,mjs}";
 const sources = ["**/*.{ts,tsx}"];
-const tests = [`**/__tests__/**/*.${code}`, `**/*.spec.${code}`, `**/*.test.${code}`];
-// With the test files, the helpers they share.
-const testCode = [...tests, `**/test/**/*.${code}`, `**/e2e/**/*.${code}`, `**/__mocks__/**`];
+const tests = [`**/*.spec.${code}`, `**/*.test.${code}`];
+// With the test files (and the helpers beside them, in `__tests__`), the mocks.
+const testCode = [...tests, `**/__tests__/**`, `**/__mocks__/**`];
 const react = [
   "packages/panel/src/**/*.{ts,tsx}",
-  "packages/panel/test/**/*.{ts,tsx}",
   "packages/extension/entrypoints/**/*.{ts,tsx}",
   "packages/extension/src/**/*.{ts,tsx}",
   "demo/src/**/*.{ts,tsx}",

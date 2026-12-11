@@ -78,8 +78,8 @@ export default defineConfig(({ command }) => ({
     rolldownOptions: { external: [/^(wordgard|@stesura\/wordgard-dev-tools)(\/|$)/] },
   },
   test: {
-    // Integration tests (a mounted panel) in test/; unit tests beside their module, in __tests__.
-    include: ["test/**/*.test.{ts,tsx}", "src/**/__tests__/*.spec.{ts,tsx}"],
+    // Beside their module, in __tests__: unit specs and integration tests (a mounted panel).
+    include: ["src/**/__tests__/*.{spec,test}.{ts,tsx}"],
     browser: {
       enabled: true,
       provider: playwright(),
