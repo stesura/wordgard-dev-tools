@@ -37,7 +37,7 @@
       {
         "files": ["packages/panel/src/tabs/extensions/extensions.tsx"],
         "functions": ["Extensions"],
-        "maxCognitive": 43,
+        "maxCognitive": 42,
         "reason": "A tab component: what's left is its markup's conditionals.",
       },
       {
@@ -49,7 +49,7 @@
       {
         "files": ["packages/panel/src/tabs/structure/structure.tsx"],
         "functions": ["Structure"],
-        "maxCognitive": 33,
+        "maxCognitive": 32,
         "reason": "A tab component: what's left is its markup's conditionals.",
       },
       {

@@ -112,6 +112,18 @@ type SortKey =
   "index" | "time" | "userEvent" | "changed" | "effects" | "annotations" | "dispatch" | "flush";
 export type Sort = SortBy<SortKey>;
 
+/** The columns' headings, in order. `right`: a number column. */
+export const HEADINGS: { key: SortKey; label: string; tip: string; right?: boolean }[] = [
+  { key: "index", label: "#", tip: "Index" },
+  { key: "time", label: "time", tip: "Time" },
+  { key: "userEvent", label: "userEvent", tip: "User event" },
+  { key: "changed", label: "changed", tip: "Changed" },
+  { key: "effects", label: "eff", tip: "Effects" },
+  { key: "annotations", label: "ann", tip: "Annotations" },
+  { key: "dispatch", label: "disp", tip: "Dispatch, ms", right: true },
+  { key: "flush", label: "flush", tip: "Flush, ms; * forced by DevTools", right: true },
+];
+
 // Flags as bits, the column's first flag the highest: rows group by what they changed, doc first.
 const changedBits = (row: LogRow) =>
   flags(row).reduce((bits, flag) => bits + 2 ** (FLAGS.length - 1 - FLAGS.indexOf(flag)), 0);

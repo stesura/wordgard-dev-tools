@@ -8,8 +8,9 @@ import { CheckIcon, NoSymbolIcon } from "#icons";
 import { fire } from "../../transport.ts";
 import { useStore } from "@nanostores/react";
 import { useCallback, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { atom } from "nanostores";
 import type { Path, StructureNode } from "@stesura/wordgard-dev-tools";
-import { ROOT, dataPath, itemId, pathOf, isPrefix } from "#lib/paths.ts";
+import { ROOT, ancestorIds, dataPath, itemId, pathOf } from "#lib/paths.ts";
 import { NodeMenu, createNodeMenuAnchor } from "#components/node-menu";
 import { NodePane } from "#components/node-pane";
 import { SearchBox, searchStrip, useSearch, searchRest } from "#components/search-box";
@@ -17,9 +18,9 @@ import { SplitPane, type SplitKind } from "#components/split-pane";
 import type { PanelStore } from "#stores/panel-store.ts";
 import { createStructureSource } from "./structure-source.ts";
 import { scrollInto, whenRendered } from "#lib/dom.ts";
-import { toggled, without } from "#lib/sets.ts";
 import { Box } from "./boxes.tsx";
-import { persistentFlag } from "#stores/persistent.ts";
+import { createPane } from "#stores/pane.ts";
+import { createTreeState } from "#stores/tree-state.ts";
 import { DecorationsPane } from "./decorations-pane.tsx";
 import { createDecorationsSource, indexDecorations } from "./decorations-source.ts";
 
@@ -30,12 +31,6 @@ const DECORATIONS_SPLIT: SplitKind = {
   defaults: { horizontal: 360, vertical: 200 },
   min: { horizontal: 240, vertical: 100 },
 };
-
-// Whether the node pane is open: on by default.
-const showNodePane = () => persistentFlag("wordgard-devtools:structure-node-pane", true);
-
-// Whether the Structure shows decorations: off by default (nothing is asked of the page).
-const showDecorations = () => persistentFlag("wordgard-devtools:structure-decorations", false);
 
 /**
  * The ids of the nodes matching a search, in document order: text leaves by their text, others by
@@ -100,38 +95,48 @@ export const Structure = ({ store, editorId }: { store: PanelStore; editorId: nu
   const { selection } = useStore(store.state);
   const info = selection?.id == editorId ? selection.info : null;
   // The selected node (shown in the pane), and the item holding the tree's tab stop. Selection
-  // follows focus; Escape clears the selection, not the focus.
-  const [selected, setSelected] = useState<string | null>(null);
-  const [active, setActive] = useState<string>(ROOT);
+  // follows focus; Escape clears the selection, not the focus. Closing a box that holds either
+  // moves it to the box.
+  const [{ selectedNode, tabStop, tree }] = useState(() => {
+    const selectedNode = atom<string | null>(null);
+    const tabStop = atom(ROOT);
+    return { selectedNode, tabStop, tree: createTreeState(ancestorIds, [selectedNode, tabStop]) };
+  });
+  const selected = useStore(selectedNode);
+  const active = useStore(tabStop);
+  const collapsed = useStore(tree.collapsed);
   const scroller = useRef<HTMLDivElement | null>(null);
   // A clicked box's node is outlined in the page until another is clicked, or the tab or editor
   // changes.
   const [outline] = useState(() => createOutline(store.transport, editorId));
   const [decorationsSource] = useState(() => createDecorationsSource(store.transport, editorId));
-  const [nodePaneOn] = useState(showNodePane);
-  const nodePaneShown = useStore(nodePaneOn);
-  const [decorationsOn] = useState(showDecorations);
-  const showing = useStore(decorationsOn);
+  // The node pane: on by default.
+  const [{ pane: nodePane, button: nodeButton }] = useState(() =>
+    createPane("wordgard-devtools:structure-node-pane", true)
+  );
+  const nodePaneShown = useStore(nodePane.open);
+  // Decorations: off by default (nothing is asked of the page). Closing the pane turns them off.
+  const [{ pane: decorationsPane, button: decorationsButton }] = useState(() =>
+    createPane(
+      "wordgard-devtools:structure-decorations",
+      false,
+      () => void decorationsSource.load()
+    )
+  );
+  const showing = useStore(decorationsPane.open);
   const decorations = useStore(decorationsSource.state);
   const index = showing && decorations.value ? indexDecorations(decorations.value) : null;
 
   // Selects a node and scrolls to it, once the structure holding it has loaded and rendered. Takes
   // focus only when it's lost (a "Show in Structure" from another tab's menu), not from the page or
   // the search box.
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const reveal = useCallback(
     async (path: Path) => {
-      setSelected(itemId(path));
-      setActive(itemId(path));
+      selectedNode.set(itemId(path));
+      tabStop.set(itemId(path));
       // Selected, so outlined: the picker's own outline went with the click.
       outline.show(path);
-      // Its ancestors open.
-      setCollapsed((ids) =>
-        without(
-          ids,
-          path.map((_, depth) => itemId(path.slice(0, depth)))
-        )
-      );
+      tree.openTo(itemId(path));
       await source.ready();
       const element = await whenRendered(() =>
         scroller.current?.querySelector(`[data-path='${path.join(".")}']`)
@@ -142,7 +147,7 @@ export const Structure = ({ store, editorId }: { store: PanelStore; editorId: nu
       if (element instanceof HTMLElement && focusLost(element))
         element.focus({ preventScroll: true });
     },
-    [source, setCollapsed, outline]
+    [source, selectedNode, tabStop, tree, outline]
   );
 
   // Loads while its tab is shown: on showing (when the document changed meanwhile) and on each
@@ -159,10 +164,8 @@ export const Structure = ({ store, editorId }: { store: PanelStore; editorId: nu
         onHide: outline.hide,
         onReveal: () => {
           // From the Log: what a flush changed, with the decorations shown.
-          if (store.takeDecorationsReveal(editorId) && !decorationsOn.get()) {
-            decorationsOn.set(true);
-            void decorationsSource.load();
-          }
+          if (store.takeDecorationsReveal(editorId) && !decorationsPane.open.get())
+            decorationsPane.set(true);
           const path = store.takeReveal(editorId);
           if (path) void reveal(path);
         },
@@ -173,7 +176,7 @@ export const Structure = ({ store, editorId }: { store: PanelStore; editorId: nu
         editorId,
         on: "state",
         load: () => {
-          if (decorationsOn.get()) void decorationsSource.load();
+          if (decorationsPane.open.get()) void decorationsSource.load();
         },
       });
       return () => {
@@ -183,14 +186,14 @@ export const Structure = ({ store, editorId }: { store: PanelStore; editorId: nu
         scroller.current = null;
       };
     },
-    [store, editorId, source, reveal, outline, decorationsOn, decorationsSource]
+    [store, editorId, source, reveal, outline, decorationsPane, decorationsSource]
   );
 
   const focusItem = (element: Element | null) => {
     const path = dataPath(element);
     if (!element || !path || !(element instanceof HTMLElement)) return;
-    setSelected(itemId(path));
-    setActive(itemId(path));
+    selectedNode.set(itemId(path));
+    tabStop.set(itemId(path));
     element.focus({ preventScroll: true });
     // Found from the item, not the scroller ref: the context menu's anchor, built during render,
     // holds this function, and the React Compiler rejects refs reached from render.
@@ -205,21 +208,11 @@ export const Structure = ({ store, editorId }: { store: PanelStore; editorId: nu
     if (path) outline.show(path);
   };
 
-  // Closing a box that holds the selected or focused node moves them to the box.
-  const toggle = (id: string) => {
-    const closing = !collapsed.has(id);
-    setCollapsed((ids) => toggled(ids, id));
-    const inside = (other: string | null) =>
-      other != null && other != id && isPrefix(pathOf(id), pathOf(other));
-    if (closing && inside(selected)) setSelected(id);
-    if (closing && inside(active)) setActive(id);
-  };
-
   // The box a context menu opens on takes focus.
   const [menu] = useState(() => createNodeMenuAnchor((row) => focusItem(row)));
 
   const clear = () => {
-    setSelected(null);
+    selectedNode.set(null);
     outline.hide();
   };
 
@@ -249,7 +242,7 @@ export const Structure = ({ store, editorId }: { store: PanelStore; editorId: nu
       (event.key == "ArrowLeft" && expanded == "true")
     ) {
       event.preventDefault();
-      toggle(itemId(path));
+      tree.toggle(itemId(path));
       return;
     }
     // The items shown: a closed box's content isn't rendered.
@@ -281,27 +274,10 @@ export const Structure = ({ store, editorId }: { store: PanelStore; editorId: nu
     all: searching.all,
     current: searching.current,
     collapsed,
-    toggle,
+    toggle: tree.toggle,
     decorations: index,
   };
 
-  const toggleDecorations = () => {
-    const on = !decorationsOn.get();
-    decorationsOn.set(on);
-    if (on) void decorationsSource.load();
-  };
-  // Closing the node pane: focus goes back to its toggle.
-  const nodeButton = useRef<HTMLButtonElement | null>(null);
-  const closeNodePane = () => {
-    nodePaneOn.set(false);
-    nodeButton.current?.focus();
-  };
-  // Closing the pane turns decorations off; focus goes back to the toggle.
-  const decorationsButton = useRef<HTMLButtonElement | null>(null);
-  const closeDecorations = () => {
-    decorationsOn.set(false);
-    decorationsButton.current?.focus();
-  };
   // The document isn't shown in the pane.
   const paneId = selected == ROOT ? null : selected;
 
@@ -323,7 +299,7 @@ export const Structure = ({ store, editorId }: { store: PanelStore; editorId: nu
                   : { type: "logNode", id: editorId, path, part }
               )
             }
-            onClose={closeNodePane}
+            onClose={nodePane.close}
           />
         ) : null
       }
@@ -342,7 +318,7 @@ export const Structure = ({ store, editorId }: { store: PanelStore; editorId: nu
               variant="ghost"
               size="xs"
               aria-pressed={nodePaneShown}
-              onClick={() => nodePaneOn.set(!nodePaneShown)}
+              onClick={nodePane.toggle}
               className="aria-pressed:bg-foreground/10 aria-pressed:shadow-[inset_0_-2px_0_var(--color-ring)]"
             >
               {nodePaneShown && <CheckIcon />}
@@ -357,7 +333,7 @@ export const Structure = ({ store, editorId }: { store: PanelStore; editorId: nu
               variant="ghost"
               size="xs"
               aria-pressed={showing}
-              onClick={toggleDecorations}
+              onClick={decorationsPane.toggle}
               className="aria-pressed:bg-linear-to-r aria-pressed:from-violet-600 aria-pressed:to-purple-700 aria-pressed:text-white aria-pressed:hover:text-white forced-colors:bg-none"
             >
               {showing && <CheckIcon />}
@@ -376,14 +352,10 @@ export const Structure = ({ store, editorId }: { store: PanelStore; editorId: nu
             </Button>
           </Tip>
           <ExpandCollapse
-            onExpand={() => setCollapsed(new Set())}
+            onExpand={tree.expandAll}
             // The document stays open: its blocks show. The selection goes to the block holding it.
             onCollapse={() => {
-              if (!doc) return;
-              const next = new Set(folders(doc).filter((id) => id != ROOT));
-              setCollapsed(next);
-              if (selected != null) setSelected(shownItem(doc, selected, next));
-              setActive(shownItem(doc, active, next));
+              if (doc) tree.collapseAll(folders(doc).filter((id) => id != ROOT));
             }}
           />
         </span>
@@ -398,7 +370,7 @@ export const Structure = ({ store, editorId }: { store: PanelStore; editorId: nu
         onDoubleClick={(event: MouseEvent) => {
           const path = dataPath(itemOf(event.target));
           if (!path) return;
-          nodePaneOn.set(true);
+          nodePane.set(true);
           fire(store.transport, { type: "scrollIntoView", id: editorId, path });
         }}
         onKeyDown={onKeyDown}
@@ -430,7 +402,7 @@ export const Structure = ({ store, editorId }: { store: PanelStore; editorId: nu
                   index: item.index,
                 })
               }
-              onClose={closeDecorations}
+              onClose={decorationsPane.close}
             />
           ) : null
         }

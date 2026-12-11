@@ -62,6 +62,31 @@ export const createSchemaFilters = () =>
 export const pressedIn = (pressed: ReadonlySet<string>, tags: string[]): ReadonlySet<string> =>
   new Set(tags.filter((tag) => pressed.has(tag)));
 
+/** A section's tags, those of them pressed, the types it shows, and how many it has. */
+export type FilteredSection = {
+  tags: string[];
+  pressed: ReadonlySet<string>;
+  shown: unknown[];
+  count: number;
+};
+
+/** A section's tags, those of them pressed, and the types it shows. */
+export const filterSection = <T extends { name: string }>(
+  types: T[],
+  tags: (type: T) => string[],
+  query: string,
+  pressed: ReadonlySet<string>
+) => {
+  const all = tagsOf(types, tags);
+  const shownTags = pressedIn(pressed, all);
+  return {
+    tags: all,
+    pressed: shownTags,
+    shown: matching(types, tags, query, shownTags),
+    count: types.length,
+  };
+};
+
 /** The types whose name holds the query, with every tag pressed. */
 export const matching = <T extends { name: string }>(
   types: T[],

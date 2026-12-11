@@ -12,6 +12,8 @@ import { keepRowInView, useRows } from "#hooks/use-rows.ts";
 import { centreRow } from "#lib/dom.ts";
 import { createMenuAnchor } from "#lib/menu-anchor.ts";
 import { persistentFlag } from "#stores/persistent.ts";
+import { createPane } from "#stores/pane.ts";
+import { createTreeState } from "#stores/tree-state.ts";
 import { KeyboardIcon, PlusCircleIcon } from "#icons";
 import { Tip } from "#components/tip";
 import { GuidePopover } from "#components/guide-popover";
@@ -33,7 +35,6 @@ import { ExtensionMenu, type ExtensionTarget } from "./extension-menu.tsx";
 import { ExtensionPane, Row } from "./extension-views.tsx";
 import { ROW } from "#components/tree-row";
 import { LineTree } from "#components/line-tree";
-import { toggled, without } from "#lib/sets.ts";
 import { treeKey } from "#lib/tree.ts";
 import { createExtensionsSource, type ExtensionsSource } from "./extensions-source.ts";
 import { createKeymapSource } from "./keymap-source.ts";
@@ -78,17 +79,17 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
   const [source] = useState(() => createExtensionsSource(store.transport, editorId));
   const { value: info, error } = useStore(source.tree.state);
   const values = useStore(source.row);
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   // An atom: read when the state changes, outside a render.
   const [selection] = useState(() => atom<string | null>(null));
   const selected = useStore(selection);
   const [scrollElement, setScrollElement] = useState<HTMLDivElement | null>(null);
+  const [keymapSource] = useState(() => createKeymapSource(store.transport, editorId));
   // The key bindings' pane. Saved, shared by every editor's tab; read when the configuration
   // changes.
-  const [keysOpenAtom] = useState(() => persistentFlag("wordgard-devtools:key-bindings", false));
-  const keysOpen = useStore(keysOpenAtom);
-  const [keysButton, setKeysButton] = useState<HTMLButtonElement | null>(null);
-  const [keymapSource] = useState(() => createKeymapSource(store.transport, editorId));
+  const [{ pane: keysPane, button: keysButton }] = useState(() =>
+    createPane("wordgard-devtools:key-bindings", false, () => void keymapSource.load())
+  );
+  const keysOpen = useStore(keysPane.open);
   const { value: keymap, error: keymapError } = useStore(keymapSource.state);
   // "By facet": the facets, each with its values in Wordgard's order. Saved, shared by every
   // editor.
@@ -97,18 +98,23 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
   );
   const byFacet = useStore(byFacetAtom);
   // The selected extension's pane. Saved, shared by every editor's tab.
-  const [paneOpenAtom] = useState(() => persistentFlag("wordgard-devtools:extension-pane", true));
-  const paneOpen = useStore(paneOpenAtom);
-  const [paneButton, setPaneButton] = useState<HTMLButtonElement | null>(null);
+  const [{ pane: detailsPane, button: detailsButton }] = useState(() =>
+    createPane("wordgard-devtools:extension-pane", true)
+  );
+  const paneOpen = useStore(detailsPane.open);
+  const [{ rowOf, loadSelected, select }] = useState(() =>
+    createSelecting(source, selection, byFacetAtom)
+  );
+  // Closing a row that holds the selection selects it.
+  const [tree] = useState(() =>
+    createTreeState(ancestorsOf, [{ get: () => selection.get(), set: select }])
+  );
+  const collapsed = useStore(tree.collapsed);
   const facets = info && byFacet ? facetsTree(info) : null;
   // The rows shown: the tree, or the facets view, whose rows stand for the tree's.
   const root = facets?.root ?? info?.root ?? null;
   const lines = root ? linesOf(root, collapsed) : [];
   const { indices, height } = useRows(scrollElement, lines.length, ROW);
-
-  const [{ rowOf, loadSelected, select }] = useState(() =>
-    createSelecting(source, selection, byFacetAtom)
-  );
   // The row a context menu opens on is selected.
   const [menu] = useState(() =>
     createMenuAnchor<ExtensionTarget>(
@@ -145,7 +151,7 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
             if (real == null || !loaded || !byFacetAtom.get() || selection.get() != id) return;
             select(shownIdOf(loaded, true, real));
           });
-          if (keysOpenAtom.get()) void keymapSource.load();
+          if (keysPane.open.get()) void keymapSource.load();
         },
         reconnect: true,
         onReveal: () => {
@@ -172,7 +178,7 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
       editorId,
       source,
       selection,
-      keysOpenAtom,
+      keysPane,
       keymapSource,
       byFacetAtom,
       rowOf,
@@ -181,27 +187,11 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
     ]
   );
 
-  // Closed from inside the pane, focus goes to its button: the pane's controls go with it.
-  const setKeysOpen = (open: boolean, refocus = false) => {
-    keysOpenAtom.set(open);
-    if (open) void keymapSource.load();
-    if (refocus) keysButton?.focus();
-  };
-  const setPaneOpen = (open: boolean, refocus = false) => {
-    paneOpenAtom.set(open);
-    if (refocus) paneButton?.focus();
-  };
   // By the row's id in the tree.
   const logExtension = (id: string, resolved: boolean) =>
     fire(store.transport, { type: "logExtension", id: editorId, path: pathOfId(id), resolved });
   const logKeyBinding = (index: number, shift: boolean) =>
     fire(store.transport, { type: "logKeyBinding", id: editorId, index, shift });
-
-  const toggle = (id: string) => {
-    const closing = !collapsed.has(id);
-    setCollapsed((ids) => toggled(ids, id));
-    if (closing && selected != null && selected.startsWith(`${id}.`)) select(id);
-  };
 
   // As in a tree. Escape clears the selection.
   const onKeyDown = (event: KeyboardEvent) => {
@@ -215,7 +205,7 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
     treeKey(event, lines, selected, {
       folder: (line) => line.node.children.length > 0,
       parent: (line) => ancestorsOf(line.id).at(-1) ?? null,
-      toggle,
+      toggle: tree.toggle,
       focus: (line, position) => {
         select(line.id);
         keepRowInView(scrollElement, position, ROW);
@@ -225,8 +215,7 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
 
   // A match opens the rows holding it, is selected and scrolled to.
   const reveal = (id: string) => {
-    const next = without(collapsed, ancestorsOf(id));
-    setCollapsed(next);
+    const next = tree.openTo(id);
     select(id);
     if (root)
       centreRow(
@@ -247,7 +236,7 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
   const setByFacet = (on: boolean) => {
     const real = rowOf(selection.get())?.id;
     byFacetAtom.set(on);
-    setCollapsed(new Set());
+    tree.expandAll();
     select(real == null || !info ? null : shownIdOf(info, on, real));
   };
 
@@ -271,7 +260,7 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
             menu={paneMenu}
             onShowNode={(path) => store.showNode(editorId, path, { decorations: true })}
             onShowRow={showRow}
-            onClose={() => setPaneOpen(false, true)}
+            onClose={detailsPane.close}
           />
         ) : null
       }
@@ -303,26 +292,24 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
             </Button>
           </Tip>
           <ExpandCollapse
-            onExpand={() => setCollapsed(new Set())}
+            onExpand={tree.expandAll}
             onCollapse={() => {
-              if (!root) return;
-              setCollapsed(new Set(folders(root)));
-              if (selected != null) select(selected.split(".")[0] ?? null);
+              if (root) tree.collapseAll(folders(root));
             }}
           />
           <IconButton
-            ref={setPaneButton}
+            ref={detailsButton}
             label="Extension details"
             pressed={paneOpen}
-            onClick={() => setPaneOpen(!paneOpen)}
+            onClick={detailsPane.toggle}
           >
             <PlusCircleIcon />
           </IconButton>
           <IconButton
-            ref={setKeysButton}
+            ref={keysButton}
             label="Key bindings"
             pressed={keysOpen}
-            onClick={() => setKeysOpen(!keysOpen)}
+            onClick={keysPane.toggle}
           >
             <KeyboardIcon />
           </IconButton>
@@ -344,7 +331,7 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
         }}
         onLineDoubleClick={(id) => {
           if (id != selection.get()) select(id);
-          setPaneOpen(true);
+          detailsPane.set(true);
         }}
         row={(line, index) => (
           <Row
@@ -353,7 +340,7 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
             start={index * ROW}
             selected={line.id == selected}
             match={matchClass(line.id, searching)}
-            onToggle={toggle}
+            onToggle={tree.toggle}
           />
         )}
       />
@@ -380,7 +367,7 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
               error={keymapError}
               onRetry={() => void keymapSource.load()}
               onLog={logKeyBinding}
-              onClose={() => setKeysOpen(false, true)}
+              onClose={keysPane.close}
             />
           ) : null
         }

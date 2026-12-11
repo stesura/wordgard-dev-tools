@@ -15,5 +15,10 @@ export const parentOf = (id: string) => {
   return path.length ? itemId(path.slice(0, -1)) : null;
 };
 
+/** The ids of the items holding `id`, the root first. */
+export const ancestorIds = (id: string) => {
+  const path = pathOf(id);
+  return path.map((_, depth) => itemId(path.slice(0, depth)));
+};
 export const isPrefix = (prefix: Path, path: Path) =>
   prefix.length <= path.length && prefix.every((n, i) => n == path[i]);

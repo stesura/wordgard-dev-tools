@@ -1,7 +1,7 @@
 import { FilterChip } from "#components/filter-chip";
 import { IconButton } from "#components/icon-button";
 import { CodeBracketIcon } from "#icons";
-import { persistentFlag } from "#stores/persistent.ts";
+import { createPane } from "#stores/pane.ts";
 import { ToggleGroup, ToggleGroupItem } from "#components/ui/toggle-group";
 import { whileShown } from "#stores/while-shown.ts";
 import { LoadError } from "#components/load-error";
@@ -22,10 +22,10 @@ import {
   type SchemaFilters,
   noFilters,
   none,
-  pressedIn,
   createSchemaFilters,
-  matching,
-  tagsOf,
+  type FilteredSection,
+  filterSection,
+  pressedIn,
 } from "./schema-filters.ts";
 import { type JSONView, type Log, SpecPane, jsonOf } from "./spec-pane.tsx";
 import { type MenuTarget, SchemaMenu } from "./schema-menu.tsx";
@@ -65,19 +65,18 @@ export const Schema = ({ store, editorId }: { store: PanelStore; editorId: numbe
   const [selectedCard, setSelectedCard] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement | null>(null);
   // Saved, shared by every editor's Schema.
-  const [savedPaneOpen] = useState(() => persistentFlag("wordgard-devtools:schema-json", true));
-  const paneOpen = useStore(savedPaneOpen);
-  const setPaneOpen = (open: boolean) => savedPaneOpen.set(open);
+  const [{ pane }] = useState(() => createPane("wordgard-devtools:schema-json", true));
+  const paneOpen = useStore(pane.open);
   // Kept from card to card.
   const [jsonView, setJSONView] = useState<JSONView>("spec");
   const showJSON = (card: string) => {
     setSelectedCard(card);
-    setPaneOpen(true);
+    pane.set(true);
   };
   // Closed from inside the pane, focus goes to the selected card (or the first): the pane's
   // controls go with it.
   const closePane = (refocus: boolean) => {
-    setPaneOpen(false);
+    pane.set(false);
     if (!refocus) return;
     const list = scroller.current;
     const card =
@@ -179,38 +178,49 @@ export const Schema = ({ store, editorId }: { store: PanelStore; editorId: numbe
     [store, editorId, source, go]
   );
 
-  const allNodes = schema?.nodes ?? [];
-  const allMarks = schema?.marks ?? [];
-  const allGroups = schema?.groups ?? [];
-  const nodeTagList = tagsOf(allNodes, nodeTags);
-  const markTagList = tagsOf(allMarks, (type) => type.flags);
-  const groupTagList = tagsOf(allGroups, groupTags);
-  const nodeFilter = pressedIn(filters.nodes, nodeTagList);
-  const markFilter = pressedIn(filters.marks, markTagList);
-  const groupFilter = pressedIn(filters.groups, groupTagList);
-  // From the latest: two clicks can land before a render.
-  const toggleTag = (key: "nodes" | "marks" | "groups", tags: string[], tag: string) => {
-    const latest = savedFilters.get();
-    savedFilters.set({ ...latest, [key]: toggled(pressedIn(latest[key], tags), tag) });
-  };
-  const groups = matching(allGroups, groupTags, query, groupFilter);
-  const nodes = matching(allNodes, nodeTags, query, nodeFilter);
-  const filteredMarks = matching(allMarks, (type) => type.flags, query, markFilter);
+  const nodeSection = filterSection(schema?.nodes ?? [], nodeTags, query, filters.nodes);
+  const markSection = filterSection(
+    schema?.marks ?? [],
+    (type) => type.flags,
+    query,
+    filters.marks
+  );
+  const groupSection = filterSection(schema?.groups ?? [], groupTags, query, filters.groups);
+  const nodes = nodeSection.shown;
+  const groups = groupSection.shown;
   // By rank, unranked last; otherwise in the schema's order.
   const marks = byRank
-    ? filteredMarks.toSorted((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity))
-    : filteredMarks;
+    ? markSection.shown.toSorted((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity))
+    : markSection.shown;
   // From the latest: two clicks can land before a render.
   const toggleOpen = (kind: Kind) => {
     const latest = savedFilters.get();
     savedFilters.set({ ...latest, open: { ...latest.open, [kind]: !latest.open[kind] } });
   };
+  // What the three sections' bars share: their count, open state and tag filters.
+  const bar = (
+    kind: Kind,
+    key: "nodes" | "marks" | "groups",
+    { tags, pressed, shown, count: all }: FilteredSection
+  ) => ({
+    count: count(shown.length, all),
+    open: open[kind],
+    onToggleOpen: () => toggleOpen(kind),
+    tags,
+    pressed,
+    // From the latest: two clicks can land before a render.
+    onToggle: (tag: string) => {
+      const latest = savedFilters.get();
+      savedFilters.set({ ...latest, [key]: toggled(pressedIn(latest[key], tags), tag) });
+    },
+    onClear: () => savedFilters.set({ ...savedFilters.get(), [key]: none }),
+  });
   // A collapsed section counts as a filter.
   const filtered =
     query != "" ||
-    nodeFilter.size > 0 ||
-    markFilter.size > 0 ||
-    groupFilter.size > 0 ||
+    nodeSection.pressed.size > 0 ||
+    markSection.pressed.size > 0 ||
+    groupSection.pressed.size > 0 ||
     !(open.node && open.group && open.mark);
   const clearAll = () => savedFilters.set(noFilters);
 
@@ -284,17 +294,11 @@ export const Schema = ({ store, editorId }: { store: PanelStore; editorId: numbe
           <SchemaSection
             title="Nodes"
             guide={SCHEMA_NODES}
-            count={count(nodes.length, allNodes.length)}
-            open={open.node}
-            onToggleOpen={() => toggleOpen("node")}
-            tags={nodeTagList}
-            pressed={nodeFilter}
-            onToggle={(tag) => toggleTag("nodes", nodeTagList, tag)}
-            onClear={() => setFilters({ nodes: none })}
+            {...bar("node", "nodes", nodeSection)}
             empty={schema && !nodes.length ? "No node types match." : null}
             actions={
               !paneOpen && (
-                <IconButton label="Show the JSON" onClick={() => setPaneOpen(true)}>
+                <IconButton label="Show the JSON" onClick={() => pane.set(true)}>
                   <CodeBracketIcon />
                 </IconButton>
               )
@@ -312,13 +316,7 @@ export const Schema = ({ store, editorId }: { store: PanelStore; editorId: numbe
           <SchemaSection
             title="Marks"
             guide={SCHEMA_MARKS}
-            count={count(marks.length, allMarks.length)}
-            open={open.mark}
-            onToggleOpen={() => toggleOpen("mark")}
-            tags={markTagList}
-            pressed={markFilter}
-            onToggle={(tag) => toggleTag("marks", markTagList, tag)}
-            onClear={() => setFilters({ marks: none })}
+            {...bar("mark", "marks", markSection)}
             empty={schema && !marks.length ? "No mark types match." : null}
             actions={
               <>
@@ -352,13 +350,7 @@ export const Schema = ({ store, editorId }: { store: PanelStore; editorId: numbe
           <SchemaSection
             title="Node groups"
             guide={SCHEMA_GROUPS}
-            count={count(groups.length, allGroups.length)}
-            open={open.group}
-            onToggleOpen={() => toggleOpen("group")}
-            tags={groupTagList}
-            pressed={groupFilter}
-            onToggle={(tag) => toggleTag("groups", groupTagList, tag)}
-            onClear={() => setFilters({ groups: none })}
+            {...bar("group", "groups", groupSection)}
             empty={schema && !groups.length ? "No groups match." : null}
             last
           >

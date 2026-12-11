@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { isPrefix, itemId, parentOf, pathOf } from "../paths.ts";
+import { ancestorIds, isPrefix, itemId, parentOf, pathOf } from "../paths.ts";
 
 it("names paths and their parents", () => {
   expect(itemId([])).toBe("root");
@@ -12,4 +12,9 @@ it("names paths and their parents", () => {
   expect(isPrefix([1], [1, 0])).toBe(true);
   expect(isPrefix([1, 0], [1])).toBe(false);
   expect(isPrefix([], [2])).toBe(true);
+});
+
+it("lists an item's ancestors, the root first", () => {
+  expect(ancestorIds("1.0.2")).toEqual(["root", "1", "1.0"]);
+  expect(ancestorIds("root")).toEqual([]);
 });

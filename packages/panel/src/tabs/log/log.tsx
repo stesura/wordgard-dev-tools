@@ -15,7 +15,7 @@ import { Tip } from "#components/tip";
 import { SplitPane } from "#components/split-pane";
 import { keepRowInView, useRows } from "#hooks/use-rows.ts";
 import { SortHeading } from "#components/sort-heading";
-import { COLUMNS, ROW, Row, type Sort, sorted } from "./log-rows.tsx";
+import { COLUMNS, HEADINGS, ROW, Row, type Sort, sorted } from "./log-rows.tsx";
 import { useStore } from "@nanostores/react";
 import {
   FilterBar,
@@ -281,52 +281,17 @@ export const Log = ({ store, editorId }: { store: PanelStore; editorId: number }
                 "sticky top-0 z-10 h-6 items-center border-b bg-background px-2 text-xs text-muted-foreground"
               )}
             >
-              <SortHeading sortKey="index" label="#" tip="Index" sort={sort} onSort={changeSort} />
-              <SortHeading sortKey="time" label="time" tip="Time" sort={sort} onSort={changeSort} />
-              <SortHeading
-                sortKey="userEvent"
-                label="userEvent"
-                tip="User event"
-                sort={sort}
-                onSort={changeSort}
-              />
-              <SortHeading
-                sortKey="changed"
-                label="changed"
-                tip="Changed"
-                sort={sort}
-                onSort={changeSort}
-              />
-              <SortHeading
-                sortKey="effects"
-                label="eff"
-                tip="Effects"
-                sort={sort}
-                onSort={changeSort}
-              />
-              <SortHeading
-                sortKey="annotations"
-                label="ann"
-                tip="Annotations"
-                sort={sort}
-                onSort={changeSort}
-              />
-              <SortHeading
-                sortKey="dispatch"
-                label="disp"
-                tip="Dispatch, ms"
-                sort={sort}
-                onSort={changeSort}
-                right
-              />
-              <SortHeading
-                sortKey="flush"
-                label="flush"
-                tip="Flush, ms; * forced by DevTools"
-                sort={sort}
-                onSort={changeSort}
-                right
-              />
+              {HEADINGS.map(({ key, label, tip, right }) => (
+                <SortHeading
+                  key={key}
+                  sortKey={key}
+                  label={label}
+                  tip={tip}
+                  sort={sort}
+                  onSort={changeSort}
+                  right={right}
+                />
+              ))}
             </div>
             {!rows.length && view.loaded && (
               <p className="p-2 text-xs text-muted-foreground">
