@@ -8,6 +8,8 @@ In the Extensions tree, a row's chevron no longer takes focus when clicked, as i
 
 In the Extensions tree, a derived field no longer holds a row of itself marked as a duplicate.
 
+In the Schema tab, Escape in the spec pane no longer closes it when something inside the pane has already handled the key, as in the other panes.
+
 ## 0.2.0 (2026-11-11)
 
 ### Breaking changes

@@ -3,15 +3,10 @@ import { useStore } from "@nanostores/react";
 import { ClipboardDocumentIcon, CommandLineIcon, XMarkIcon } from "#icons";
 import { Suspense, use, useDeferredValue, useState, type ReactNode } from "react";
 import type { NodePart, Path } from "@stesura/wordgard-dev-tools";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger,
-} from "./ui/context-menu.tsx";
-import { CopySelection } from "./copy-selection.tsx";
+import { AnchoredMenu } from "./anchored-menu.tsx";
+import { ContextMenuItem } from "./ui/context-menu.tsx";
 import { copy } from "#lib/clipboard.ts";
-import { paneHeader } from "./pane-header.tsx";
+import { closeOnEscape, paneHeader } from "./pane-header.tsx";
 import { createMenuAnchor, type MenuAnchor } from "#lib/menu-anchor.ts";
 import type { DetailSource } from "#lib/detail-cache.ts";
 import { pathOf } from "#lib/paths.ts";
@@ -61,24 +56,17 @@ const PaneMenu = ({
   anchor: MenuAnchor<PaneTarget>;
   onLog: (part: PaneLog) => void;
 }) => {
-  const { target: opened, setTrigger } = anchor;
-  const target = useStore(opened);
+  const target = useStore(anchor.target);
   const part = target?.part;
   return (
-    <ContextMenu>
-      <ContextMenuTrigger className="hidden">
-        <span ref={setTrigger} />
-      </ContextMenuTrigger>
-      <ContextMenuContent className="w-52">
-        <CopySelection text={target?.selection} />
-        <ContextMenuItem disabled={part == null} onClick={() => part != null && onLog(part)}>
-          <CommandLineIcon /> Log to console
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => target && void copy(target.text)}>
-          <ClipboardDocumentIcon /> {part == "json" ? "Copy JSON" : "Copy value"}
-        </ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenu>
+    <AnchoredMenu anchor={anchor}>
+      <ContextMenuItem disabled={part == null} onClick={() => part != null && onLog(part)}>
+        <CommandLineIcon /> Log to console
+      </ContextMenuItem>
+      <ContextMenuItem onClick={() => target && void copy(target.text)}>
+        <ClipboardDocumentIcon /> {part == "json" ? "Copy JSON" : "Copy value"}
+      </ContextMenuItem>
+    </AnchoredMenu>
   );
 };
 
@@ -190,18 +178,7 @@ export const NodePane = ({
     <aside
       aria-label="Node"
       className="flex h-full min-h-0 flex-col"
-      onKeyDown={(event) => {
-        // In the pane itself: a popup's Escape (its menu) bubbles here too, through React.
-        if (
-          event.key == "Escape" &&
-          !event.defaultPrevented &&
-          event.target instanceof Node &&
-          event.currentTarget.contains(event.target)
-        ) {
-          event.preventDefault();
-          onClose();
-        }
-      }}
+      onKeyDown={closeOnEscape(onClose)}
     >
       <div className={paneHeader}>
         <h3 className="font-medium">Node</h3>

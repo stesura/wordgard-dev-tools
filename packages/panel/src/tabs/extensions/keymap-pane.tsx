@@ -1,4 +1,5 @@
 import type { KeymapInfo } from "@stesura/wordgard-dev-tools";
+import { closeOnEscape } from "#components/pane-header";
 import { useState } from "react";
 import { XMarkIcon } from "#icons";
 import { GuidePopover } from "#components/guide-popover";
@@ -38,18 +39,7 @@ export const KeymapPane = ({
     <aside
       aria-label="Key bindings"
       className="flex h-full min-h-0 flex-col"
-      onKeyDown={(event) => {
-        // In the pane itself: a popup's Escape (its menu) bubbles here too, through React.
-        if (
-          event.key == "Escape" &&
-          !event.defaultPrevented &&
-          event.target instanceof Node &&
-          event.currentTarget.contains(event.target)
-        ) {
-          event.preventDefault();
-          onClose();
-        }
-      }}
+      onKeyDown={closeOnEscape(onClose)}
     >
       <LoadError what="the key bindings" error={error} onRetry={onRetry} />
       <div className={searchStrip}>

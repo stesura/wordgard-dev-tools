@@ -8,14 +8,8 @@ import {
   ViewfinderCircleIcon,
 } from "#icons";
 import { accessor, type Path } from "@stesura/wordgard-dev-tools";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from "#components/ui/context-menu";
-import { CopySelection } from "#components/copy-selection";
+import { AnchoredMenu } from "#components/anchored-menu";
+import { ContextMenuItem, ContextMenuSeparator } from "#components/ui/context-menu";
 import { copy } from "#lib/clipboard.ts";
 import type { MenuAnchor } from "#lib/menu-anchor.ts";
 import type { PanelStore } from "#stores/panel-store.ts";
@@ -39,8 +33,7 @@ export const StateMenu = ({
   tree: HTMLElement | null;
   onHighlight: (path: Path) => void;
 }) => {
-  const { target: opened, setTrigger } = anchor;
-  const target = useStore(opened);
+  const target = useStore(anchor.target);
   const keys = target?.keys ?? [];
   const path = nodePathOf(keys);
   const log = (json: boolean) =>
@@ -49,43 +42,37 @@ export const StateMenu = ({
       : store.transport.send({ type: "logState", id: editorId, keys, json })
     ).catch(() => {});
   return (
-    <ContextMenu>
-      <ContextMenuTrigger className="hidden">
-        <span ref={setTrigger} />
-      </ContextMenuTrigger>
-      <ContextMenuContent className="w-52" finalFocus={() => tree ?? true}>
-        <CopySelection text={target?.selection} />
-        {path && (
-          <>
-            <ContextMenuItem onClick={() => onHighlight(path)}>
-              <ViewfinderCircleIcon /> Highlight in the editor
-            </ContextMenuItem>
-            <ContextMenuItem onClick={() => store.showNode(editorId, path)}>
-              <RectangleGroupIcon /> Show in Structure
-            </ContextMenuItem>
-          </>
-        )}
-        <ContextMenuItem onClick={() => void log(false)}>
-          <CommandLineIcon /> Log to console
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => void log(true)}>
-          <CodeBracketIcon /> Log as JSON
-        </ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem
-          onClick={() =>
-            void copy(JSON.stringify(keys.reduce<unknown>(childOf, json), null, 2) ?? "undefined")
-          }
-        >
-          <ClipboardDocumentIcon /> Copy JSON
-        </ContextMenuItem>
-        <ContextMenuItem
-          disabled={!keys.length}
-          onClick={() => void copy(accessor(keys).replace(/^\./, ""))}
-        >
-          <MapPinIcon /> Copy path
-        </ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenu>
+    <AnchoredMenu anchor={anchor} finalFocus={() => tree}>
+      {path && (
+        <>
+          <ContextMenuItem onClick={() => onHighlight(path)}>
+            <ViewfinderCircleIcon /> Highlight in the editor
+          </ContextMenuItem>
+          <ContextMenuItem onClick={() => store.showNode(editorId, path)}>
+            <RectangleGroupIcon /> Show in Structure
+          </ContextMenuItem>
+        </>
+      )}
+      <ContextMenuItem onClick={() => void log(false)}>
+        <CommandLineIcon /> Log to console
+      </ContextMenuItem>
+      <ContextMenuItem onClick={() => void log(true)}>
+        <CodeBracketIcon /> Log as JSON
+      </ContextMenuItem>
+      <ContextMenuSeparator />
+      <ContextMenuItem
+        onClick={() =>
+          void copy(JSON.stringify(keys.reduce<unknown>(childOf, json), null, 2) ?? "undefined")
+        }
+      >
+        <ClipboardDocumentIcon /> Copy JSON
+      </ContextMenuItem>
+      <ContextMenuItem
+        disabled={!keys.length}
+        onClick={() => void copy(accessor(keys).replace(/^\./, ""))}
+      >
+        <MapPinIcon /> Copy path
+      </ContextMenuItem>
+    </AnchoredMenu>
   );
 };

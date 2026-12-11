@@ -1,14 +1,8 @@
 import { useStore } from "@nanostores/react";
 import { ClipboardDocumentIcon, CodeBracketIcon, CommandLineIcon, EyeIcon } from "#icons";
 import type { SchemaInfo } from "@stesura/wordgard-dev-tools";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from "#components/ui/context-menu";
-import { CopySelection } from "#components/copy-selection";
+import { AnchoredMenu } from "#components/anchored-menu";
+import { ContextMenuItem, ContextMenuSeparator } from "#components/ui/context-menu";
 import { copy } from "#lib/clipboard.ts";
 import type { MenuAnchor } from "#lib/menu-anchor.ts";
 import { json } from "#lib/json.ts";
@@ -30,38 +24,31 @@ export const SchemaMenu = ({
   onShow: (card: string) => void;
   onLog: Log;
 }) => {
-  const { target: opened, setTrigger } = anchor;
-  const target = useStore(opened);
+  const target = useStore(anchor.target);
   const card = jsonOf(schema, target?.card ?? null);
   return (
-    <ContextMenu>
-      <ContextMenuTrigger className="hidden">
-        <span ref={setTrigger} />
-      </ContextMenuTrigger>
-      <ContextMenuContent className="w-52">
-        <CopySelection text={target?.selection} />
-        {/* With the pane open, the menu's card is already in it (opening the menu selects it). */}
-        {!paneOpen && (
-          <ContextMenuItem disabled={!card} onClick={() => target && onShow(target.card)}>
-            <EyeIcon /> Show JSON
-          </ContextMenuItem>
-        )}
-        {card?.kind != "group" && (
-          <ContextMenuItem
-            disabled={!card}
-            onClick={() => card && onLog(card.kind, card.name, false)}
-          >
-            <CommandLineIcon /> Log to console
-          </ContextMenuItem>
-        )}
-        <ContextMenuItem disabled={!card} onClick={() => card && onLog(card.kind, card.name, true)}>
-          <CodeBracketIcon /> Log JSON
+    <AnchoredMenu anchor={anchor}>
+      {/* With the pane open, the menu's card is already in it (opening the menu selects it). */}
+      {!paneOpen && (
+        <ContextMenuItem disabled={!card} onClick={() => target && onShow(target.card)}>
+          <EyeIcon /> Show JSON
         </ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem disabled={!card} onClick={() => card && void copy(json(card.value))}>
-          <ClipboardDocumentIcon /> Copy JSON
+      )}
+      {card?.kind != "group" && (
+        <ContextMenuItem
+          disabled={!card}
+          onClick={() => card && onLog(card.kind, card.name, false)}
+        >
+          <CommandLineIcon /> Log to console
         </ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenu>
+      )}
+      <ContextMenuItem disabled={!card} onClick={() => card && onLog(card.kind, card.name, true)}>
+        <CodeBracketIcon /> Log JSON
+      </ContextMenuItem>
+      <ContextMenuSeparator />
+      <ContextMenuItem disabled={!card} onClick={() => card && void copy(json(card.value))}>
+        <ClipboardDocumentIcon /> Copy JSON
+      </ContextMenuItem>
+    </AnchoredMenu>
   );
 };

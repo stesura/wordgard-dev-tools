@@ -2,6 +2,7 @@ import type { KeyBindingInfo, KeymapInfo } from "@stesura/wordgard-dev-tools";
 import { useState, type KeyboardEvent } from "react";
 import { SortHeading, type SortBy } from "#components/sort-heading";
 import type { MenuAnchor } from "#lib/menu-anchor.ts";
+import { sortRows } from "#lib/sort.ts";
 import { Tag } from "#components/ui/badge";
 import { cn } from "cn";
 
@@ -58,12 +59,7 @@ const sortBindings = (bindings: KeyBindingInfo[], { key, descending }: SortBy<So
     ? descending
       ? bindings.toReversed()
       : bindings
-    : bindings.toSorted((a, b) => {
-        const x = sortValue[key](a);
-        const y = sortValue[key](b);
-        if (x == null || y == null) return x == y ? a.index - b.index : x == null ? 1 : -1;
-        return (descending ? y.localeCompare(x) : x.localeCompare(y)) || a.index - b.index;
-      });
+    : sortRows(bindings, sortValue[key], descending);
 
 /** The key bindings Wordgard's keymap holds, sortable; the keymap's order first. */
 export const KeymapView = ({

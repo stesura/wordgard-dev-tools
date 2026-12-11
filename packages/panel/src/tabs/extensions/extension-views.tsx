@@ -1,5 +1,5 @@
 import type { ExtensionNode, FacetOrder, Path } from "@stesura/wordgard-dev-tools";
-import { paneHeader } from "#components/pane-header";
+import { closeOnEscape, paneHeader } from "#components/pane-header";
 import { cn } from "cn";
 import type { KeyboardEvent } from "react";
 import { XMarkIcon } from "#icons";
@@ -129,18 +129,10 @@ export const ExtensionPane = ({
       <XMarkIcon />
     </IconButton>
   );
-  // In the pane itself: a popup's Escape (its menu) bubbles here too, through React.
+  const escape = closeOnEscape(onClose);
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     menu.onKeyDown(event);
-    if (
-      event.key == "Escape" &&
-      !event.defaultPrevented &&
-      event.target instanceof Node &&
-      event.currentTarget.contains(event.target)
-    ) {
-      event.preventDefault();
-      onClose();
-    }
+    escape(event);
   };
   if (!node || id == null) {
     return (

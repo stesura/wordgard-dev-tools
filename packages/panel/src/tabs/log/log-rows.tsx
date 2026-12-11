@@ -5,6 +5,7 @@ import { Tag } from "#components/ui/badge";
 import type { SortBy } from "#components/sort-heading";
 import { FLAGS, flags, flushTitle, isSlow, ms, slow, slowText } from "./log-format.ts";
 import { clock } from "#lib/time.ts";
+import { sortRows } from "#lib/sort.ts";
 
 /**
  * A timing. A slow one is red, and (not by colour alone, WCAG 1.4.1) bold, signed and read as
@@ -126,16 +127,6 @@ const sortValue: Record<SortKey, (row: LogRow) => number | string | null> = {
   flush: (row) => row.flushMs,
 };
 
-const compare = (x: number | string, y: number | string) =>
-  typeof x == "number" && typeof y == "number" ? x - y : String(x).localeCompare(String(y));
-
 /** Untimed rows, and rows without a user event, last either way; ties in log order. */
 export const sorted = (rows: LogRow[], { key, descending }: Sort) =>
-  key == "index" && !descending
-    ? rows
-    : rows.toSorted((a, b) => {
-        const x = sortValue[key](a);
-        const y = sortValue[key](b);
-        if (x == null || y == null) return x == y ? a.index - b.index : x == null ? 1 : -1;
-        return (descending ? compare(y, x) : compare(x, y)) || a.index - b.index;
-      });
+  key == "index" && !descending ? rows : sortRows(rows, sortValue[key], descending);

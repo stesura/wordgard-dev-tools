@@ -38,18 +38,21 @@ export const linesOf = (root: ExtensionNode, collapsed: ReadonlySet<string>) => 
   return lines;
 };
 
-/** The ids of rows with children: what "collapse all" closes. */
-export const folders = (root: ExtensionNode) => {
+/** The ids of the rows whose node passes `test`, in display order. */
+const idsWhere = (root: ExtensionNode, test: (node: ExtensionNode) => boolean) => {
   const found: string[] = [];
   const walk = (node: ExtensionNode, id: string) =>
     node.children.forEach((child, i) => {
       const at = childId(id, i);
-      if (child.children.length) found.push(at);
+      if (test(child)) found.push(at);
       walk(child, at);
     });
   walk(root, "");
   return found;
 };
+
+/** The ids of rows with children: what "collapse all" closes. */
+export const folders = (root: ExtensionNode) => idsWhere(root, (node) => node.children.length > 0);
 
 /** The node at an id. */
 export const nodeAt = (root: ExtensionNode, id: string) =>
@@ -58,15 +61,9 @@ export const nodeAt = (root: ExtensionNode, id: string) =>
 /** The ids of rows whose label or value holds the query, in display order. */
 export const search = (root: ExtensionNode, query: string) => {
   const needle = query.toLowerCase();
-  const found: string[] = [];
-  const walk = (node: ExtensionNode, id: string) =>
-    node.children.forEach((child, i) => {
-      const at = childId(id, i);
-      if (`${child.label} ${child.value ?? ""}`.toLowerCase().includes(needle)) found.push(at);
-      walk(child, at);
-    });
-  walk(root, "");
-  return found;
+  return idsWhere(root, (node) =>
+    `${node.label} ${node.value ?? ""}`.toLowerCase().includes(needle)
+  );
 };
 
 /** The ids of an id's ancestors, outermost first. */

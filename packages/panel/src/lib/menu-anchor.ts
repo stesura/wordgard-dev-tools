@@ -8,8 +8,8 @@ import { selectedText } from "./selected-text.ts";
  * its own anchoring and dismissal.
  *
  * @remarks
- * Menus destructure it before use: `ref={anchor.setTrigger}` makes the React Compiler take the
- * whole anchor for a ref, and reject reading it during render.
+ * `AnchoredMenu` destructures it before use: `ref={anchor.setTrigger}` makes the React Compiler
+ * take the whole anchor for a ref, and reject reading it during render.
  */
 export type MenuAnchor<T> = {
   /**

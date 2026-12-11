@@ -1,7 +1,7 @@
 import type { DecorationInfo, Path, StructureNode } from "@stesura/wordgard-dev-tools";
 import { XMarkIcon } from "#icons";
 import { IconButton } from "#components/icon-button";
-import { paneHeader } from "#components/pane-header";
+import { closeOnEscape, paneHeader } from "#components/pane-header";
 import { DecorationList } from "./decoration-views.tsx";
 import { DecorationsNav, nameAt } from "./decorations-nav.tsx";
 import { decorationsOf, type DecorationIndex } from "./decorations-source.ts";
@@ -34,18 +34,7 @@ export const DecorationsPane = ({
     <aside
       aria-label="Decorations"
       className="flex h-full min-h-0 flex-col"
-      onKeyDown={(event) => {
-        // In the pane itself: a popup's Escape (the list's) bubbles here too, through React.
-        if (
-          event.key == "Escape" &&
-          !event.defaultPrevented &&
-          event.target instanceof Node &&
-          event.currentTarget.contains(event.target)
-        ) {
-          event.preventDefault();
-          onClose();
-        }
-      }}
+      onKeyDown={closeOnEscape(onClose)}
     >
       <div className={paneHeader}>
         <h3 className="shrink-0 font-medium">Decorations</h3>

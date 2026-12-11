@@ -1,20 +1,14 @@
 import { ToggleGroup, ToggleGroupItem } from "#components/ui/toggle-group";
+import { closeOnEscape } from "#components/pane-header";
 import { IconButton } from "#components/icon-button";
-import { useStore } from "@nanostores/react";
 import { cn } from "cn";
 import { ClipboardDocumentIcon, CodeBracketIcon, CommandLineIcon, XMarkIcon } from "#icons";
 import { useState } from "react";
 import type { EffectiveSpec, SchemaInfo } from "@stesura/wordgard-dev-tools";
 import { Button } from "#components/ui/button";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from "#components/ui/context-menu";
+import { AnchoredMenu } from "#components/anchored-menu";
+import { ContextMenuItem, ContextMenuSeparator } from "#components/ui/context-menu";
 import { CopyButton } from "#components/copy-button";
-import { CopySelection } from "#components/copy-selection";
 import { copy } from "#lib/clipboard.ts";
 import { createMenuAnchor, type MenuAnchor } from "#lib/menu-anchor.ts";
 import { json } from "#lib/json.ts";
@@ -119,17 +113,7 @@ export const SpecPane = ({
     <aside
       aria-label="Spec"
       className="flex h-full min-h-0 flex-col"
-      onKeyDown={(event) => {
-        // In the pane itself: a popup's Escape (its menu, a guide) bubbles here too, through React.
-        if (
-          event.key == "Escape" &&
-          event.target instanceof Node &&
-          event.currentTarget.contains(event.target)
-        ) {
-          event.preventDefault();
-          onClose();
-        }
-      }}
+      onKeyDown={closeOnEscape(onClose)}
     >
       <div className="flex min-h-7 shrink-0 flex-wrap items-center gap-x-2 border-b bg-strip px-2 font-sans">
         {shown ? (
@@ -257,29 +241,19 @@ const SpecMenu = ({
   anchor: MenuAnchor<object>;
   onLog: Log;
   copied: () => string;
-}) => {
-  const { target: opened, setTrigger } = anchor;
-  const target = useStore(opened);
-  return (
-    <ContextMenu>
-      <ContextMenuTrigger className="hidden">
-        <span ref={setTrigger} />
-      </ContextMenuTrigger>
-      <ContextMenuContent className="w-52">
-        <CopySelection text={target?.selection} />
-        {shown.kind != "group" && (
-          <ContextMenuItem onClick={() => onLog(shown.kind, shown.name, false)}>
-            <CommandLineIcon /> Log to console
-          </ContextMenuItem>
-        )}
-        <ContextMenuItem onClick={() => onLog(shown.kind, shown.name, true)}>
-          <CodeBracketIcon /> Log JSON
-        </ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem onClick={() => void copy(copied())}>
-          <ClipboardDocumentIcon /> Copy JSON
-        </ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenu>
-  );
-};
+}) => (
+  <AnchoredMenu anchor={anchor}>
+    {shown.kind != "group" && (
+      <ContextMenuItem onClick={() => onLog(shown.kind, shown.name, false)}>
+        <CommandLineIcon /> Log to console
+      </ContextMenuItem>
+    )}
+    <ContextMenuItem onClick={() => onLog(shown.kind, shown.name, true)}>
+      <CodeBracketIcon /> Log JSON
+    </ContextMenuItem>
+    <ContextMenuSeparator />
+    <ContextMenuItem onClick={() => void copy(copied())}>
+      <ClipboardDocumentIcon /> Copy JSON
+    </ContextMenuItem>
+  </AnchoredMenu>
+);

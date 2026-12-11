@@ -7,14 +7,8 @@ import {
   RectangleGroupIcon,
 } from "#icons";
 import type { ViewNode } from "@stesura/wordgard-dev-tools";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from "#components/ui/context-menu";
-import { CopySelection } from "#components/copy-selection";
+import { AnchoredMenu } from "#components/anchored-menu";
+import { ContextMenuItem, ContextMenuSeparator } from "#components/ui/context-menu";
 import { copy } from "#lib/clipboard.ts";
 import type { MenuAnchor } from "#lib/menu-anchor.ts";
 import type { PanelStore } from "#stores/panel-store.ts";
@@ -50,35 +44,28 @@ export const DomMenu = ({
   tree: HTMLElement | null;
   onElement: (id: string, action: "log" | "logHTML") => void;
 }) => {
-  const { target: opened, setTrigger } = anchor;
-  const target = useStore(opened);
+  const target = useStore(anchor.target);
   const node = target && dom ? drawnBy(dom, target.id) : null;
   const copyHTML = async (id: string) =>
     copy(await store.transport.send({ type: "viewHTML", id: editorId, path: parsePath(id) }));
   return (
-    <ContextMenu>
-      <ContextMenuTrigger className="hidden">
-        <span ref={setTrigger} />
-      </ContextMenuTrigger>
-      <ContextMenuContent className="w-52" finalFocus={() => tree ?? true}>
-        <CopySelection text={target?.selection} />
-        <ContextMenuItem
-          disabled={node == null}
-          onClick={() => node && store.showNode(editorId, node.path)}
-        >
-          <RectangleGroupIcon /> Show {node?.name ?? "its node"} in Structure
-        </ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem onClick={() => target && onElement(target.id, "log")}>
-          <CommandLineIcon /> Log element
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => target && onElement(target.id, "logHTML")}>
-          <CodeBracketIcon /> Log outer HTML
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => target && void copyHTML(target.id).catch(() => {})}>
-          <ClipboardDocumentIcon /> Copy outer HTML
-        </ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenu>
+    <AnchoredMenu anchor={anchor} finalFocus={() => tree}>
+      <ContextMenuItem
+        disabled={node == null}
+        onClick={() => node && store.showNode(editorId, node.path)}
+      >
+        <RectangleGroupIcon /> Show {node?.name ?? "its node"} in Structure
+      </ContextMenuItem>
+      <ContextMenuSeparator />
+      <ContextMenuItem onClick={() => target && onElement(target.id, "log")}>
+        <CommandLineIcon /> Log element
+      </ContextMenuItem>
+      <ContextMenuItem onClick={() => target && onElement(target.id, "logHTML")}>
+        <CodeBracketIcon /> Log outer HTML
+      </ContextMenuItem>
+      <ContextMenuItem onClick={() => target && void copyHTML(target.id).catch(() => {})}>
+        <ClipboardDocumentIcon /> Copy outer HTML
+      </ContextMenuItem>
+    </AnchoredMenu>
   );
 };

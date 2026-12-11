@@ -1,25 +1,12 @@
 import { Collapsible, CollapsibleContent } from "#components/ui/collapsible";
-import { useStore } from "@nanostores/react";
-import {
-  ArrowUpRightIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  ClipboardDocumentIcon,
-  CommandLineIcon,
-} from "#icons";
+import { ChevronDownIcon, ChevronRightIcon } from "#icons";
 import { Suspense, use, useState, type KeyboardEvent, type MouseEvent } from "react";
 import type { FieldChange, Path } from "@stesura/wordgard-dev-tools";
 import { SetChange, SetVerdictBadge, SetView } from "#components/set-view";
 import { readSet } from "#lib/set-value.ts";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger,
-} from "#components/ui/context-menu";
+import { ValueMenu } from "./field-menu.tsx";
 import type { FieldsSource } from "./fields-source.ts";
 import { clock } from "#lib/time.ts";
-import { CopySelection } from "#components/copy-selection";
 import { copy } from "#lib/clipboard.ts";
 import type { MenuAnchor } from "#lib/menu-anchor.ts";
 import { json } from "#lib/json.ts";
@@ -220,32 +207,15 @@ export const HistoryMenu = ({
   index: number;
   anchor: MenuAnchor<HistoryTarget>;
   onLog: (index: number) => void;
-}) => {
-  const { target: opened, setTrigger } = anchor;
-  const target = useStore(opened);
-  const copyValue = async (seq: number) => {
-    const result = await source.change(index, seq);
-    if (result.error == null) await copy(json(result.detail.value));
-  };
-  return (
-    <ContextMenu>
-      <ContextMenuTrigger className="hidden">
-        <span ref={setTrigger} />
-      </ContextMenuTrigger>
-      <ContextMenuContent className="w-52" finalFocus={() => opened.get()?.row ?? true}>
-        <CopySelection text={target?.selection} />
-        <ContextMenuItem onClick={() => target && source.logChange(index, target.seq)}>
-          <CommandLineIcon /> Log to console
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => target && void copyValue(target.seq)}>
-          <ClipboardDocumentIcon /> Copy value
-        </ContextMenuItem>
-        {target?.log != null && (
-          <ContextMenuItem onClick={() => target.log != null && onLog(target.log)}>
-            <ArrowUpRightIcon /> Show #{target.log} in Log
-          </ContextMenuItem>
-        )}
-      </ContextMenuContent>
-    </ContextMenu>
-  );
-};
+}) => (
+  <ValueMenu
+    anchor={anchor}
+    finalFocus={(row) => row}
+    logValue={(target) => source.logChange(index, target.seq)}
+    copyValue={async (target) => {
+      const result = await source.change(index, target.seq);
+      if (result.error == null) await copy(json(result.detail.value));
+    }}
+    onLog={onLog}
+  />
+);

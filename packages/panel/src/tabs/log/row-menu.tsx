@@ -1,14 +1,9 @@
 import { useStore } from "@nanostores/react";
 import { ClipboardDocumentIcon, CodeBracketIcon, CommandLineIcon } from "#icons";
 import type { LogRow } from "@stesura/wordgard-dev-tools";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger,
-} from "#components/ui/context-menu";
+import { AnchoredMenu } from "#components/anchored-menu";
+import { ContextMenuItem } from "#components/ui/context-menu";
 import type { LogSource } from "./log-source.ts";
-import { CopySelection } from "#components/copy-selection";
 import { copy } from "#lib/clipboard.ts";
 import type { MenuAnchor } from "#lib/menu-anchor.ts";
 import { json } from "#lib/json.ts";
@@ -40,36 +35,30 @@ export const RowMenu = ({
   rows: LogRow[];
   anchor: MenuAnchor<RowTarget>;
 }) => {
-  const { target: opened, setTrigger } = anchor;
-  const target = useStore(opened);
+  const target = useStore(anchor.target);
   const row = target ? rows.find((r) => r.index == target.index) : undefined;
   const copyJSON = async (row: LogRow) => {
     const detail = await source.detail(row.index, row.flush);
     if (detail.entry) await copy(json(detail.entry));
   };
   return (
-    <ContextMenu>
-      <ContextMenuTrigger className="hidden">
-        <span ref={setTrigger} />
-      </ContextMenuTrigger>
-      <ContextMenuContent
-        className="w-48"
-        finalFocus={() => {
-          const list = opened.get()?.row.closest("[role='listbox']");
-          return list instanceof HTMLElement ? list : true;
-        }}
-      >
-        <CopySelection text={target?.selection} />
-        <ContextMenuItem onClick={() => row && source.logEntry(row.index)}>
-          <CommandLineIcon /> Log to console
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => row && void copyJSON(row)}>
-          <CodeBracketIcon /> Copy as JSON
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => row && void copy(rowText(row))}>
-          <ClipboardDocumentIcon /> Copy as text
-        </ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenu>
+    <AnchoredMenu
+      anchor={anchor}
+      className="w-48"
+      finalFocus={(opened) => {
+        const list = opened?.closest("[role='listbox']");
+        return list instanceof HTMLElement ? list : null;
+      }}
+    >
+      <ContextMenuItem onClick={() => row && source.logEntry(row.index)}>
+        <CommandLineIcon /> Log to console
+      </ContextMenuItem>
+      <ContextMenuItem onClick={() => row && void copyJSON(row)}>
+        <CodeBracketIcon /> Copy as JSON
+      </ContextMenuItem>
+      <ContextMenuItem onClick={() => row && void copy(rowText(row))}>
+        <ClipboardDocumentIcon /> Copy as text
+      </ContextMenuItem>
+    </AnchoredMenu>
   );
 };

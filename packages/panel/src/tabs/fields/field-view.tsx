@@ -1,22 +1,15 @@
 import { IconButton } from "#components/icon-button";
-import { useStore } from "@nanostores/react";
-import { ClipboardDocumentIcon, CommandLineIcon, NoSymbolIcon } from "#icons";
+import { CommandLineIcon, NoSymbolIcon } from "#icons";
 import { use, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger,
-} from "#components/ui/context-menu";
 import { CopyButton } from "#components/copy-button";
 import type { FieldsSource } from "./fields-source.ts";
-import { CopySelection } from "#components/copy-selection";
 import { copy } from "#lib/clipboard.ts";
-import { createMenuAnchor, type MenuAnchor } from "#lib/menu-anchor.ts";
+import { createMenuAnchor } from "#lib/menu-anchor.ts";
 import { Field as Line } from "#components/node-pane";
 import { json } from "#lib/json.ts";
 import { SplitPane, type Orientation, type SplitKind } from "#components/split-pane";
 import { HistoryItem, HistoryMenu, type HistoryTarget } from "./field-history.tsx";
+import { ValueMenu } from "./field-menu.tsx";
 import type { Path } from "@stesura/wordgard-dev-tools";
 import { SetView } from "#components/set-view";
 import { cn } from "cn";
@@ -33,36 +26,6 @@ const FIELD_SPLIT: SplitKind = {
   wide: 0,
   defaults: { horizontal: 280, vertical: 160 },
   min: { horizontal: 120, vertical: 60 },
-};
-
-/** The value's context menu. */
-const ValueMenu = ({
-  anchor,
-  onLog,
-  text,
-}: {
-  anchor: MenuAnchor<object>;
-  onLog: () => void;
-  text: () => string;
-}) => {
-  const { target: opened, setTrigger } = anchor;
-  const target = useStore(opened);
-  return (
-    <ContextMenu>
-      <ContextMenuTrigger className="hidden">
-        <span ref={setTrigger} />
-      </ContextMenuTrigger>
-      <ContextMenuContent className="w-52" finalFocus={() => opened.get()?.row ?? true}>
-        <CopySelection text={target?.selection} />
-        <ContextMenuItem onClick={onLog}>
-          <CommandLineIcon /> Log to console
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => void copy(text())}>
-          <ClipboardDocumentIcon /> Copy value
-        </ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenu>
-  );
 };
 
 /** A part of the field pane: a heading with its buttons, its content scrolling. */
@@ -122,7 +85,7 @@ export const FieldView = ({
   const [valueMenu] = useState(() =>
     createMenuAnchor(
       "[data-field-value]",
-      () => ({}),
+      () => ({ log: null }),
       () => {}
     )
   );
@@ -260,8 +223,10 @@ export const FieldView = ({
       <HistoryMenu source={source} index={field.index} anchor={menu} onLog={onLog} />
       <ValueMenu
         anchor={valueMenu}
-        onLog={() => source.logValue(field.index)}
-        text={() => json(field.value)}
+        finalFocus={(row) => row}
+        logValue={() => source.logValue(field.index)}
+        copyValue={() => copy(json(field.value))}
+        onLog={onLog}
       />
     </div>
   );

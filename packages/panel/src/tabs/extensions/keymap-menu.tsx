@@ -1,14 +1,8 @@
 import type { KeyBindingInfo } from "@stesura/wordgard-dev-tools";
 import { useStore } from "@nanostores/react";
 import { ClipboardDocumentIcon, CodeBracketIcon, CommandLineIcon } from "#icons";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from "#components/ui/context-menu";
-import { CopySelection } from "#components/copy-selection";
+import { AnchoredMenu } from "#components/anchored-menu";
+import { ContextMenuItem, ContextMenuSeparator } from "#components/ui/context-menu";
 import { copy } from "#lib/clipboard.ts";
 import type { MenuAnchor } from "#lib/menu-anchor.ts";
 import { keyLabel } from "./keymap-view.tsx";
@@ -28,46 +22,39 @@ export const KeymapMenu = ({
   bindingOf: (index: number) => KeyBindingInfo | null;
   onLog: (index: number, shift: boolean) => void;
 }) => {
-  const { target: opened, setTrigger } = anchor;
-  const target = useStore(opened);
+  const target = useStore(anchor.target);
   const binding = target ? bindingOf(target.index) : null;
   const key = binding ? keyLabel(binding) : "";
   return (
-    <ContextMenu>
-      <ContextMenuTrigger className="hidden">
-        <span ref={setTrigger} />
-      </ContextMenuTrigger>
-      <ContextMenuContent className="w-52" finalFocus={() => opened.get()?.row ?? true}>
-        <CopySelection text={target?.selection} />
-        {binding && (binding.command != null || binding.any) && (
-          <ContextMenuItem onClick={() => onLog(binding.index, false)}>
-            <CommandLineIcon /> Log {key}&apos;s command
-          </ContextMenuItem>
-        )}
-        {binding?.shift != null && (
-          <ContextMenuItem onClick={() => onLog(binding.index, true)}>
-            <CommandLineIcon /> Log Shift-{key}&apos;s command
-          </ContextMenuItem>
-        )}
-        {binding && (binding.command != null || binding.any || binding.shift != null) && (
-          <ContextMenuSeparator />
-        )}
-        <ContextMenuItem onClick={() => void copy(key)}>
-          <ClipboardDocumentIcon /> Copy key
+    <AnchoredMenu anchor={anchor} finalFocus={(row) => row}>
+      {binding && (binding.command != null || binding.any) && (
+        <ContextMenuItem onClick={() => onLog(binding.index, false)}>
+          <CommandLineIcon /> Log {key}&apos;s command
         </ContextMenuItem>
-        {binding?.command != null && (
-          <ContextMenuItem
-            onClick={() =>
-              binding.command != null && void copy(commandText(binding.command, binding.param))
-            }
-          >
-            <ClipboardDocumentIcon /> Copy command
-          </ContextMenuItem>
-        )}
-        <ContextMenuItem onClick={() => binding && void copy(JSON.stringify(binding, null, 2))}>
-          <CodeBracketIcon /> Copy as JSON
+      )}
+      {binding?.shift != null && (
+        <ContextMenuItem onClick={() => onLog(binding.index, true)}>
+          <CommandLineIcon /> Log Shift-{key}&apos;s command
         </ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenu>
+      )}
+      {binding && (binding.command != null || binding.any || binding.shift != null) && (
+        <ContextMenuSeparator />
+      )}
+      <ContextMenuItem onClick={() => void copy(key)}>
+        <ClipboardDocumentIcon /> Copy key
+      </ContextMenuItem>
+      {binding?.command != null && (
+        <ContextMenuItem
+          onClick={() =>
+            binding.command != null && void copy(commandText(binding.command, binding.param))
+          }
+        >
+          <ClipboardDocumentIcon /> Copy command
+        </ContextMenuItem>
+      )}
+      <ContextMenuItem onClick={() => binding && void copy(JSON.stringify(binding, null, 2))}>
+        <CodeBracketIcon /> Copy as JSON
+      </ContextMenuItem>
+    </AnchoredMenu>
   );
 };
