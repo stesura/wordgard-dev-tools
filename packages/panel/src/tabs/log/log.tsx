@@ -25,7 +25,8 @@ import {
   noFilters,
 } from "./log-filters.tsx";
 import { RowMenu, type RowTarget } from "./row-menu.tsx";
-import { flushEnds, isSlow, slowText } from "./log-format.ts";
+import { flushEnds, isSlow, rowMove, slowText } from "./log-format.ts";
+import { useFollow } from "./use-follow.ts";
 import { GuidePopover } from "#components/guide-popover";
 import { LOG_DECORATIONS } from "../../guides/guides.ts";
 import { Timeline } from "./log-timeline.tsx";
@@ -89,20 +90,7 @@ export const Log = ({ store, editorId }: { store: PanelStore; editorId: number }
     [source, savedFilters]
   );
 
-  // New rows are followed while the list is scrolled to the bottom.
-  const atBottom = useRef(true);
-  // Where following scrolled to: its scroll event may come after more rows, and isn't the user's.
-  const followedTo = useRef(-1);
-  // A new callback per row count: React calls it once those rows are committed.
-  const followRows = useCallback(
-    (element: HTMLDivElement | null) => {
-      const list = scroller.current;
-      if (!element || !list || !atBottom.current || !rowCount || !chronological) return;
-      list.scrollTop = list.scrollHeight;
-      followedTo.current = list.scrollTop;
-    },
-    [rowCount, chronological]
-  );
+  const { followRows, track } = useFollow(scroller, rowCount, chronological);
 
   // Loads while its tab is shown: on showing (when the log changed meanwhile) and on each change.
   const container = useCallback(
@@ -110,11 +98,7 @@ export const Log = ({ store, editorId }: { store: PanelStore; editorId: number }
       scroller.current = element;
       setScrollElement(element);
       if (!element) return;
-      const onScroll = () => {
-        if (element.scrollTop == followedTo.current) return;
-        atBottom.current = element.scrollTop + element.clientHeight >= element.scrollHeight - ROW;
-      };
-      element.addEventListener("scroll", onScroll, { passive: true });
+      const untrack = track(element);
       // The tab's red dot: kept mounted while hidden, this tab knows whether its editor records.
       const report = () => store.setRecording(source.state.get().recording);
       const stopSource = source.state.listen(report);
@@ -148,13 +132,13 @@ export const Log = ({ store, editorId }: { store: PanelStore; editorId: number }
       });
       return () => {
         stop();
-        element.removeEventListener("scroll", onScroll);
+        untrack();
         stopSource();
         store.setRecording(false);
         scroller.current = null;
       };
     },
-    [store, editorId, source, select, savedFilters, clearNotice]
+    [store, editorId, source, select, savedFilters, clearNotice, track]
   );
 
   // The row a menu opens on is selected.
@@ -171,21 +155,7 @@ export const Log = ({ store, editorId }: { store: PanelStore; editorId: number }
     if (event.defaultPrevented) return;
     if (!shown.length) return;
     const position = shown.findIndex((row) => row.index == selected);
-    const step: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, PageDown: 10, PageUp: -10 };
-    const next =
-      event.key == "Home"
-        ? 0
-        : event.key == "End"
-          ? shown.length - 1
-          : event.key in step
-            ? Math.max(
-                0,
-                Math.min(
-                  shown.length - 1,
-                  (position < 0 ? shown.length : position) + (step[event.key] ?? 0)
-                )
-              )
-            : null;
+    const next = rowMove(event.key, position, shown.length);
     const row = next == null ? undefined : shown[next];
     if (!row) return;
     event.preventDefault();

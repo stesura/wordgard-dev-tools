@@ -1,5 +1,5 @@
 import { useStore } from "@nanostores/react";
-import { atom } from "nanostores";
+import { atom, type ReadableAtom, type WritableAtom } from "nanostores";
 import { useCallback, useState, type KeyboardEvent } from "react";
 import { whileShown } from "#stores/while-shown.ts";
 import type { PanelStore } from "#stores/panel-store.ts";
@@ -20,20 +20,21 @@ import { fire } from "../../transport.ts";
 import { Button } from "#components/ui/button";
 import {
   ancestorsOf,
-  facetsIdOf,
   facetsTree,
   folders,
   linesOf,
   nodeAt,
   pathOfId,
   search,
+  shownIdOf,
+  treeRow,
 } from "./extension-tree.ts";
 import { ExtensionMenu, type ExtensionTarget } from "./extension-menu.tsx";
 import { ExtensionPane, Row } from "./extension-views.tsx";
 import { ROW } from "#components/tree-row";
-import { toggled } from "#lib/sets.ts";
+import { toggled, without } from "#lib/sets.ts";
 import { treeKey } from "#lib/tree.ts";
-import { createExtensionsSource } from "./extensions-source.ts";
+import { createExtensionsSource, type ExtensionsSource } from "./extensions-source.ts";
 import { createKeymapSource } from "./keymap-source.ts";
 import { KeymapPane } from "./keymap-pane.tsx";
 
@@ -52,6 +53,30 @@ const rowId = (target: EventTarget) =>
     : null;
 
 const counted = (n: number, noun: string) => `${n} ${noun}${n == 1 ? "" : "s"}`;
+
+/**
+ * Selecting a shown row loads its tree row's values. Reads the atoms, never a render's values: the
+ * menu's anchor and the loaders keep the first.
+ */
+const createSelecting = (
+  source: ExtensionsSource,
+  selection: WritableAtom<string | null>,
+  byFacet: ReadableAtom<boolean>
+) => {
+  const rowOf = (id: string | null) => {
+    const loaded = source.tree.state.get().value;
+    return loaded ? treeRow(loaded, byFacet.get(), id) : null;
+  };
+  const loadSelected = () => {
+    const row = rowOf(selection.get());
+    void source.loadRow(row?.id ?? null, row?.node.source ?? null);
+  };
+  const select = (id: string | null) => {
+    selection.set(id);
+    loadSelected();
+  };
+  return { rowOf, loadSelected, select };
+};
 
 /** The editor's configuration as a tree of extensions. Mounted per editor. */
 export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: number }) => {
@@ -86,21 +111,9 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
   const lines = root ? linesOf(root, collapsed) : [];
   const { indices, height } = useRows(scrollElement, lines.length, ROW);
 
-  // A shown row's id in the tree. Read from the atoms: the menu's anchor keeps its first render's
-  // `select`.
-  const realId = (id: string | null) => {
-    const loaded = source.tree.state.get().value;
-    if (id == null || !loaded) return null;
-    const real = byFacetAtom.get() ? facetsTree(loaded).real.get(id) : id;
-    return real != null && nodeAt(loaded.root, real) ? real : null;
-  };
-  const select = (id: string | null) => {
-    selection.set(id);
-    const real = realId(id);
-    const tree = source.tree.state.get().value?.root;
-    const node = real == null || !tree ? null : (nodeAt(tree, real) ?? null);
-    void source.loadRow(node ? real : null, node?.source ?? null);
-  };
+  const [{ rowOf, loadSelected, select }] = useState(() =>
+    createSelecting(source, selection, byFacetAtom)
+  );
   // The row a context menu opens on is selected.
   const [menu] = useState(() =>
     createMenuAnchor<ExtensionTarget>(
@@ -130,17 +143,12 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
         load: () => {
           // By facet, the selection is a facet's place in a sorted list, which a reconfigure can
           // shift: it follows its row in the tree instead.
-          const before = source.tree.state.get().value;
           const id = selection.get();
-          const real =
-            byFacetAtom.get() && before && id != null ? facetsTree(before).real.get(id) : undefined;
+          const real = byFacetAtom.get() ? rowOf(id)?.id : undefined;
           void source.tree.load().then(() => {
             const loaded = source.tree.state.get().value;
             if (real == null || !loaded || !byFacetAtom.get() || selection.get() != id) return;
-            const shown = facetsIdOf(facetsTree(loaded), real);
-            selection.set(shown);
-            const node = shown == null ? undefined : nodeAt(loaded.root, real);
-            void source.loadRow(node ? real : null, node?.source ?? null);
+            select(shownIdOf(loaded, true, real));
           });
           if (keysOpenAtom.get()) void keymapSource.load();
         },
@@ -156,18 +164,7 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
         on: "state",
         load: () => {
           if (selection.get() == null) return;
-          void source.tree.ready().then(() => {
-            const loaded = source.tree.state.get().value;
-            const id = selection.get();
-            const real =
-              id == null || !loaded
-                ? null
-                : byFacetAtom.get()
-                  ? facetsTree(loaded).real.get(id)
-                  : id;
-            const node = real != null && loaded ? nodeAt(loaded.root, real) : undefined;
-            void source.loadRow(node && real != null ? real : null, node?.source ?? null);
-          });
+          void source.tree.ready().then(loadSelected);
         },
       });
       return () => {
@@ -175,7 +172,18 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
         stopRow();
       };
     },
-    [store, editorId, source, selection, keysOpenAtom, keymapSource, byFacetAtom]
+    [
+      store,
+      editorId,
+      source,
+      selection,
+      keysOpenAtom,
+      keymapSource,
+      byFacetAtom,
+      rowOf,
+      loadSelected,
+      select,
+    ]
   );
 
   // Closed from inside the pane, focus goes to its button: the pane's controls go with it.
@@ -222,8 +230,7 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
 
   // A match opens the rows holding it, is selected and scrolled to.
   const reveal = (id: string) => {
-    const ancestors = ancestorsOf(id);
-    const next = new Set([...collapsed].filter((other) => !ancestors.includes(other)));
+    const next = without(collapsed, ancestorsOf(id));
     setCollapsed(next);
     select(id);
     if (root)
@@ -238,32 +245,29 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
 
   // A row of the tree, in the view shown.
   const showRow = (id: string) => {
-    const shown = facets ? facetsIdOf(facets, id) : id;
+    const shown = info ? shownIdOf(info, byFacet, id) : id;
     if (shown != null) reveal(shown);
   };
   // Rows open again on switching; the selected row follows when the other view has it.
   const setByFacet = (on: boolean) => {
-    const real = realId(selection.get());
+    const real = rowOf(selection.get())?.id;
     byFacetAtom.set(on);
     setCollapsed(new Set());
-    const shown = real == null || !info ? null : on ? facetsIdOf(facetsTree(info), real) : real;
-    select(shown);
+    select(real == null || !info ? null : shownIdOf(info, on, real));
   };
 
   const active = indices.some((index) => lines[index]?.id == selected) ? selected : null;
-  const selectedReal =
-    selected == null ? null : facets ? (facets.real.get(selected) ?? null) : selected;
-  const node = info && selectedReal != null ? (nodeAt(info.root, selectedReal) ?? null) : null;
+  const row = info ? treeRow(info, byFacet, selected) : null;
 
   const extensions = (
     <SplitPane
       pane={
         paneOpen ? (
           <ExtensionPane
-            id={node ? selectedReal : null}
-            node={node}
+            id={row?.id ?? null}
+            node={row?.node ?? null}
             values={
-              values.id == selectedReal
+              row && values.id == row.id
                 ? values
                 : { ...values, values: null, output: null, error: null }
             }
@@ -371,12 +375,9 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
   );
   // The tree's menu is on shown rows; the pane's, on the tree's.
   const nodeOf = (id: string) => (info && nodeAt(info.root, id)) ?? null;
-  const shownNodeOf = (id: string) => {
-    const real = facets ? facets.real.get(id) : id;
-    return real == null ? null : nodeOf(real);
-  };
+  const shownNodeOf = (id: string) => (info && treeRow(info, byFacet, id)?.node) ?? null;
   const logShown = (id: string, resolved: boolean) => {
-    const real = facets ? facets.real.get(id) : id;
+    const real = info && treeRow(info, byFacet, id)?.id;
     if (real != null) logExtension(real, resolved);
   };
   const showField = (index: number) => store.showField(editorId, index);

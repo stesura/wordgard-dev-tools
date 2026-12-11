@@ -128,3 +128,15 @@ export const facetsTree = (info: ExtensionsInfo): FacetsTree => {
 /** A tree row's id in the "By facet" view: its value's row. */
 export const facetsIdOf = (tree: FacetsTree, id: string) =>
   [...tree.real].find(([at, real]) => at.includes(".") && real == id)?.[0] ?? null;
+
+/** A shown row's row in the tree, with its node: by facet, the tree row a value stands for. */
+export const treeRow = (info: ExtensionsInfo, byFacet: boolean, id: string | null) => {
+  if (id == null) return null;
+  const real = byFacet ? facetsTree(info).real.get(id) : id;
+  const node = real == null ? undefined : nodeAt(info.root, real);
+  return real != null && node ? { id: real, node } : null;
+};
+
+/** A tree row's id in the view shown; null when that view has no row for it. */
+export const shownIdOf = (info: ExtensionsInfo, byFacet: boolean, id: string) =>
+  byFacet ? facetsIdOf(facetsTree(info), id) : id;

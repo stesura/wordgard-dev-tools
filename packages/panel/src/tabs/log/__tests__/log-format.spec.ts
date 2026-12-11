@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { LogRow } from "@stesura/wordgard-dev-tools";
-import { flags, flushTitle, isSlow, ms } from "../log-format.ts";
+import { flags, flushTitle, isSlow, ms, rowMove } from "../log-format.ts";
 
 const row = (patch: Partial<LogRow>): LogRow => ({
   index: 0,
@@ -34,4 +34,17 @@ it("formats a log row's timings and flags", () => {
   expect(flushTitle(row({ flush: 3, agentFlush: true }))).toBe(
     "Flush #3, forced by DevTools' own read"
   );
+});
+
+it("moves the selection by a key, clamped to the rows", () => {
+  expect(rowMove("ArrowDown", 0, 30)).toBe(1);
+  expect(rowMove("ArrowUp", 0, 30)).toBe(0);
+  expect(rowMove("PageDown", 25, 30)).toBe(29);
+  expect(rowMove("PageUp", 15, 30)).toBe(5);
+  expect(rowMove("Home", 15, 30)).toBe(0);
+  expect(rowMove("End", 0, 30)).toBe(29);
+  // None selected: from past the last.
+  expect(rowMove("ArrowUp", -1, 30)).toBe(29);
+  expect(rowMove("ArrowDown", -1, 30)).toBe(29);
+  expect(rowMove("Enter", 3, 30)).toBeNull();
 });

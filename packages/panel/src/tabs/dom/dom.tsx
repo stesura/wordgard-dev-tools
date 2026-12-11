@@ -17,7 +17,7 @@ import { keepRowInView, useRows } from "#hooks/use-rows.ts";
 import { flatten, folders, lineOf, search } from "./dom-lines.ts";
 import { Row } from "./dom-row.tsx";
 import { ROW } from "#components/tree-row";
-import { toggled } from "#lib/sets.ts";
+import { toggled, without } from "#lib/sets.ts";
 import { treeKey } from "#lib/tree.ts";
 import { DomMenu, type DomTarget } from "./dom-menu.tsx";
 
@@ -61,10 +61,11 @@ export const Dom = ({ store, editorId }: { store: PanelStore; editorId: number }
   // would subscribe again on a new one.
   const showLine = useCallback(
     (dom: ViewNode, id: string, scroller: HTMLElement | null) => {
-      const next = new Set(collapsedNow.current);
       const parts = id ? id.split(".") : [];
-      for (let depth = 0; depth < parts.length; depth++)
-        next.delete(parts.slice(0, depth).join("."));
+      const next = without(
+        collapsedNow.current,
+        parts.map((_, depth) => parts.slice(0, depth).join("."))
+      );
       setCollapsed(next);
       select(id);
       centreRow(

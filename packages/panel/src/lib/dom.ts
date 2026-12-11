@@ -13,6 +13,16 @@ export const scrollInto = (container: HTMLElement, element: Element, inset = 0) 
   }
 };
 
+/** The element `find` returns, once rendered: checked each frame, for at most `frames`. */
+export const whenRendered = async (find: () => Element | null | undefined, frames = 30) => {
+  for (let frame = 0; frame < frames; frame++) {
+    await new Promise(requestAnimationFrame);
+    const element = find();
+    if (element) return element;
+  }
+  return null;
+};
+
 /**
  * Scrolls a virtualized list's row to the middle, when it's out of view. After a frame: the rows
  * opened to it render first.

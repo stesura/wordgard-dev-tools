@@ -9,6 +9,8 @@ import {
   nodeAt,
   pathOfId,
   search,
+  shownIdOf,
+  treeRow,
 } from "../extension-tree.ts";
 
 const node = (
@@ -91,4 +93,13 @@ it("regroups the rows by facet, each row standing for the tree's", () => {
   expect(facetsIdOf(tree, "0.1")).toBe("0.1");
   expect(facetsIdOf(tree, "1.0")).toBe("0.0");
   expect(facetsIdOf(tree, "2")).toBeNull();
+
+  // From a shown row to the tree's, and back.
+  expect(treeRow(info, true, "0.0")).toEqual({ id: "1.0", node: nodeAt(root, "1.0") });
+  expect(treeRow(info, false, "0.0")).toEqual({ id: "0.0", node: nodeAt(root, "0.0") });
+  expect(treeRow(info, false, "9")).toBeNull();
+  expect(treeRow(info, true, null)).toBeNull();
+  expect(shownIdOf(info, true, "1.0")).toBe("0.0");
+  expect(shownIdOf(info, true, "2")).toBeNull();
+  expect(shownIdOf(info, false, "2")).toBe("2");
 });

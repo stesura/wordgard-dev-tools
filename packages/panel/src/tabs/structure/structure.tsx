@@ -16,9 +16,10 @@ import { SearchBox, searchStrip, useSearch, searchRest } from "#components/searc
 import { SplitPane, type SplitKind } from "#components/split-pane";
 import type { PanelStore } from "#stores/panel-store.ts";
 import { createStructureSource } from "./structure-source.ts";
-import { scrollInto } from "#lib/dom.ts";
+import { scrollInto, whenRendered } from "#lib/dom.ts";
+import { toggled, without } from "#lib/sets.ts";
 import { Box } from "./boxes.tsx";
-import { persistent } from "#stores/persistent.ts";
+import { persistentFlag } from "#stores/persistent.ts";
 import { DecorationsPane } from "./decorations-pane.tsx";
 import { createDecorationsSource, indexDecorations } from "./decorations-source.ts";
 
@@ -30,19 +31,11 @@ const DECORATIONS_SPLIT: SplitKind = {
   min: { horizontal: 240, vertical: 100 },
 };
 
-// Whether the Structure shows decorations: off by default (nothing is asked of the page).
 // Whether the node pane is open: on by default.
-const showNodePane = () =>
-  persistent("wordgard-devtools:structure-node-pane", true, {
-    decode: (text) => text != "false",
-    encode: String,
-  });
+const showNodePane = () => persistentFlag("wordgard-devtools:structure-node-pane", true);
 
-const showDecorations = () =>
-  persistent("wordgard-devtools:structure-decorations", false, {
-    decode: (text) => text == "true",
-    encode: String,
-  });
+// Whether the Structure shows decorations: off by default (nothing is asked of the page).
+const showDecorations = () => persistentFlag("wordgard-devtools:structure-decorations", false);
 
 /**
  * The ids of the nodes matching a search, in document order: text leaves by their text, others by
@@ -133,22 +126,21 @@ export const Structure = ({ store, editorId }: { store: PanelStore; editorId: nu
       // Selected, so outlined: the picker's own outline went with the click.
       outline.show(path);
       // Its ancestors open.
-      setCollapsed((ids) => {
-        const ancestors = path.map((_, depth) => itemId(path.slice(0, depth)));
-        if (!ancestors.some((id) => ids.has(id))) return ids;
-        return new Set([...ids].filter((id) => !ancestors.includes(id)));
-      });
+      setCollapsed((ids) =>
+        without(
+          ids,
+          path.map((_, depth) => itemId(path.slice(0, depth)))
+        )
+      );
       await source.ready();
-      for (let frame = 0; frame < 30; frame++) {
-        await new Promise(requestAnimationFrame);
-        const container = scroller.current;
-        const element = container?.querySelector(`[data-path='${path.join(".")}']`);
-        if (!container || !element) continue;
-        scrollInto(container, element);
-        if (element instanceof HTMLElement && focusLost(element))
-          element.focus({ preventScroll: true });
-        return;
-      }
+      const element = await whenRendered(() =>
+        scroller.current?.querySelector(`[data-path='${path.join(".")}']`)
+      );
+      const container = scroller.current;
+      if (!container || !element) return;
+      scrollInto(container, element);
+      if (element instanceof HTMLElement && focusLost(element))
+        element.focus({ preventScroll: true });
     },
     [source, setCollapsed, outline]
   );
@@ -216,11 +208,7 @@ export const Structure = ({ store, editorId }: { store: PanelStore; editorId: nu
   // Closing a box that holds the selected or focused node moves them to the box.
   const toggle = (id: string) => {
     const closing = !collapsed.has(id);
-    setCollapsed((ids) => {
-      const next = new Set(ids);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+    setCollapsed((ids) => toggled(ids, id));
     const inside = (other: string | null) =>
       other != null && other != id && isPrefix(pathOf(id), pathOf(other));
     if (closing && inside(selected)) setSelected(id);

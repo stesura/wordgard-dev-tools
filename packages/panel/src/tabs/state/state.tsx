@@ -22,7 +22,7 @@ import { copy } from "#lib/clipboard.ts";
 import { selectedText } from "#lib/selected-text.ts";
 import { Row } from "./state-row.tsx";
 import { ROW } from "#components/tree-row";
-import { toggled } from "#lib/sets.ts";
+import { toggled, without } from "#lib/sets.ts";
 import { treeKey } from "#lib/tree.ts";
 import { useNotice } from "#hooks/use-notice.ts";
 import { type MenuTarget, StateMenu } from "./state-menu.tsx";
@@ -158,10 +158,10 @@ export const State = ({ store, editorId }: { store: PanelStore; editorId: number
   // A match opens the objects holding it, takes focus and scrolls into view.
   const reveal = (id: string) => {
     const parts = id.split("/");
-    const ancestors = new Set(
+    const next = without(
+      collapsed,
       parts.slice(1).map((_, depth) => parts.slice(0, depth + 1).join("/"))
     );
-    const next = new Set([...collapsed].filter((other) => !ancestors.has(other)));
     setCollapsed(next);
     setFocused(id);
     centreRow(

@@ -66,3 +66,22 @@ export const flushEnds = (rows: LogRow[]) => {
   for (const row of rows) if (row.flush != null) last.set(row.flush, row.index);
   return new Set(last.values());
 };
+
+const STEPS: Partial<Record<string, number>> = {
+  ArrowDown: 1,
+  ArrowUp: -1,
+  PageDown: 10,
+  PageUp: -10,
+};
+
+/**
+ * The row a key moves the selection to, among `length` rows; null for another key. With none
+ * selected (`position` -1), Up starts from the last.
+ */
+export const rowMove = (key: string, position: number, length: number): number | null => {
+  if (key == "Home") return 0;
+  if (key == "End") return length - 1;
+  const step = STEPS[key];
+  if (step == null) return null;
+  return Math.max(0, Math.min(length - 1, (position < 0 ? length : position) + step));
+};
