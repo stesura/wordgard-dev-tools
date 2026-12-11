@@ -19,12 +19,6 @@ export type ThemeStorage = {
   save: (choice: ThemeChoice) => void;
 };
 
-export const nextTheme: Record<ThemeChoice, ThemeChoice> = {
-  system: "light",
-  light: "dark",
-  dark: "system",
-};
-
 export const isThemeChoice = (value: unknown): value is ThemeChoice =>
   value == "system" || value == "light" || value == "dark";
 

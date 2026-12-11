@@ -37,7 +37,7 @@ type HeadingProps = {
   children?: ReactNode;
 };
 
-export const Heading = ({
+const Heading = ({
   title,
   count,
   onToggleOpen,
@@ -98,9 +98,9 @@ export const count = (shown: number, all: number) =>
   shown == all ? String(all) : `${shown} of ${all}`;
 
 /**
- * A collapsible section: its bar (`actions` at its end), then its cards while open, or `empty` when none
- * match. `last`: no line under it. The line above a bar is the section before's: the bar's own
- * would double the toolbar's, stuck under it.
+ * A collapsible section: its bar (`actions` at its end), then its cards while open, or `empty`
+ * when none match. `last`: no line under it. The line above a bar is the section before's: the
+ * bar's own would double the toolbar's, stuck under it.
  */
 export const SchemaSection = ({
   actions,

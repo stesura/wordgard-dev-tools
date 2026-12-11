@@ -23,7 +23,7 @@ type Handlers = { [K in RequestType]: (request: Request<K>) => Promise<Results[K
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-export const frameLabel = (url: string) => {
+const frameLabel = (url: string) => {
   try {
     const { host, pathname } = new URL(url);
     return host ? host + pathname : url;

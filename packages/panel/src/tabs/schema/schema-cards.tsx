@@ -15,7 +15,7 @@ export type Kind = "node" | "mark" | "group";
 export type Go = (kind: Kind, name: string) => void;
 
 /** What tag decorations do to a type, in one line. */
-export const decorationSummary = (type: SchemaNodeType) => {
+const decorationSummary = (type: SchemaNodeType) => {
   const d = type.decorations;
   const count = (n: number, what: string) => `${n} ${what}${n == 1 ? "" : "s"}`;
   return [
@@ -145,7 +145,9 @@ const tagGroups = new Map([
   ["textblock", "Textblock"],
 ]);
 
-/** A node's tags, those naming a group linked to its card (reached with the arrows, as the links). */
+/**
+ * A node's tags, those naming a group linked to its card (reached with the arrows, as the links).
+ */
 const NodeTags = ({ items, onGo }: { items: string[]; onGo: Go }) => (
   <TagList>
     {items.map((item) => {

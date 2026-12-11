@@ -3,7 +3,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 
-export const FILE = "THIRD_PARTY_LICENSES.txt";
+const FILE = "THIRD_PARTY_LICENSES.txt";
 
 type Package = { name: string; version: string; license: string; text: string; note?: string };
 

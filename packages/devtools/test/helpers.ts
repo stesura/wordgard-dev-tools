@@ -13,7 +13,7 @@ import {
   type Results,
 } from "../src/index.ts";
 
-export const doc = "<h1>Title</h1><p>Hello <strong>world</strong></p>";
+const doc = "<h1>Title</h1><p>Hello <strong>world</strong></p>";
 
 export const editor = (config: GardState.Extension = [], content = doc) =>
   Wordgard.create({ parent: document.body, doc: content, config: [basicSchema(), config] });

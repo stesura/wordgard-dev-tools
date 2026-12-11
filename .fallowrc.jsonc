@@ -1,0 +1,4 @@
+{
+  // shadcn's copied components keep every part, used or not.
+  "ignoreExports": [{ "file": "packages/panel/src/components/ui/**", "exports": ["*"] }],
+}

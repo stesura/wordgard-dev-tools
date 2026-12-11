@@ -53,7 +53,7 @@ const sortValue: Record<SortKey, (binding: KeyBindingInfo) => string | null> = {
 };
 
 /** By key or command, those without a command last either way; ties in the keymap's order. */
-export const sortBindings = (bindings: KeyBindingInfo[], { key, descending }: SortBy<SortKey>) =>
+const sortBindings = (bindings: KeyBindingInfo[], { key, descending }: SortBy<SortKey>) =>
   key == "index"
     ? descending
       ? bindings.toReversed()
