@@ -1,6 +1,7 @@
 import type { Tab } from "../tabs/tabs.ts";
 import type { ReadableAtom } from "nanostores";
-import type { Change, PanelState, PanelStore } from "./panel-store.ts";
+import type { Change } from "./changes.ts";
+import type { PanelState, PanelStore } from "./panel-store.ts";
 
 /** What it reads of the panel store. */
 export type ShownStore = {

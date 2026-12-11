@@ -1,33 +1,18 @@
 import type {
   AgentInfo,
   EditorInfo,
-  Path,
   Push,
   Request,
   SelectionInfo,
   EditorStatus,
 } from "@stesura/wordgard-dev-tools";
-import type { ColourKind } from "#lib/colours.ts";
 import { fire, type Transport } from "../transport.ts";
 import { atom, type ReadableAtom } from "nanostores";
-import { errorMessage, isRecord } from "#lib/json.ts";
-import { isTab, type Tab } from "../tabs/tabs.ts";
-import { asJSON, persistent } from "./persistent.ts";
-
-// The tab and the editor shown last, restored on reload. The editor by name: ids don't survive one.
-const KEY = "wordgard-devtools:panel";
-type Saved = { tab: Tab; editor: string | null };
-
-// Saved before the DOM tab's id was "dom": `{view}`, with the DOM tab as "view".
-const savedTab = (stored: unknown): Tab => {
-  const tab = isRecord(stored) ? (stored.tab ?? stored.view) : null;
-  return tab == "view" ? "dom" : isTab(tab) ? tab : "structure";
-};
-
-const readSaved = (json: unknown): Saved => ({
-  tab: savedTab(json),
-  editor: isRecord(json) && typeof json.editor == "string" ? json.editor : null,
-});
+import { errorMessage } from "#lib/json.ts";
+import type { Tab } from "../tabs/tabs.ts";
+import { createChanges, type Change } from "./changes.ts";
+import { createReveals, type Reveals } from "./reveals.ts";
+import { savedPanel } from "./saved-panel.ts";
 
 export type PanelState = {
   agent: AgentInfo | null;
@@ -50,12 +35,7 @@ export type PanelState = {
   recording: boolean;
 };
 
-/** In the selected editor: its document, its state (any update), its configuration, its log. */
-export type Change = "doc" | "state" | "config" | "log";
-// The order listeners hear them in, within a frame.
-const CHANGES: readonly Change[] = ["doc", "log", "config", "state"];
-
-export type PanelStore = {
+export type PanelStore = Reveals & {
   state: ReadableAtom<PanelState>;
   select: (id: number | null) => Promise<void>;
   /** Something in the selected editor changed (coalesced per frame). */
@@ -64,40 +44,6 @@ export type PanelStore = {
   setTab: (tab: Tab) => void;
   /** From the Log tab: its editor's log records or not. */
   setRecording: (recording: boolean) => void;
-  /**
-   * A node to reveal in an editor's Structure (a pick): taken once, by that editor's Structure
-   * tab.
-   */
-  takeReveal: (id: number) => Path | null;
-  /**
-   * Shows a node type's card in the Schema tab, or a mark type's (taken once with
-   * `takeTypeReveal`).
-   */
-  showType: (id: number, name: string, kind?: ColourKind) => void;
-  takeTypeReveal: (id: number) => { kind: ColourKind; name: string } | null;
-  /** Shows a node in the Structure tab; with `decorations`, its decorations shown too. */
-  showNode: (id: number, path: Path, options?: { decorations?: boolean }) => void;
-  /** The reveal waiting for this editor's Structure asks for its decorations: taken once. */
-  takeDecorationsReveal: (id: number) => boolean;
-  /**
-   * Shows the Fields tab with a field selected, by its index (taken once with `takeFieldReveal`).
-   */
-  showField: (id: number, index: number) => void;
-  takeFieldReveal: (id: number) => number | null;
-  /** Shows the Extensions tab, which takes focus (taken once with `takeExtensionsReveal`). */
-  showExtensions: (id: number) => void;
-  takeExtensionsReveal: (id: number) => boolean;
-  /** Shows the Log tab with an entry selected (taken once with `takeLogReveal`). */
-  showLogEntry: (id: number, index: number) => void;
-  takeLogReveal: (id: number) => number | null;
-  /** Shows the element drawing a node in the DOM tab (taken once with `takeDomReveal`). */
-  showDom: (id: number, path: Path) => void;
-  takeDomReveal: (id: number) => Path | null;
-  /**
-   * A reveal is waiting: the Structure takes it with `takeReveal`, the Log with `takeLogReveal`,
-   * the Schema with `takeTypeReveal`, the DOM tab with `takeDomReveal`.
-   */
-  onReveal: (listener: () => void) => () => void;
   transport: Transport;
   /**
    * Subscribes to pushes and loads the editors (unless paused). Returns the stop function, which
@@ -109,7 +55,7 @@ export type PanelStore = {
 };
 
 export const createPanelStore = (transport: Transport): PanelStore => {
-  const saved = persistent<Saved>(KEY, { tab: "structure", editor: null }, asJSON(readSaved));
+  const saved = savedPanel();
   // The working copy; `published` is what components and tabs read.
   let state: PanelState = {
     agent: null,
@@ -125,26 +71,13 @@ export const createPanelStore = (transport: Transport): PanelStore => {
     recording: false,
   };
   const published = atom(state);
-  const changeListeners: Record<Change, Set<(id: number) => void>> = {
-    doc: new Set(),
-    log: new Set(),
-    config: new Set(),
-    state: new Set(),
-  };
-  const revealListeners = new Set<() => void>();
-  let reveal: { id: number; path: Path } | null = null;
-  let decorationsReveal: number | null = null;
-  let fieldReveal: { id: number; index: number } | null = null;
-  let extensionsReveal: number | null = null;
-  let logReveal: { id: number; index: number } | null = null;
-  let typeReveal: { id: number; kind: ColourKind; name: string } | null = null;
-  let domReveal: { id: number; path: Path } | null = null;
   const set = (patch: Partial<PanelState>) => {
     state = { ...state, ...patch };
     if (patch.tab) save();
     published.set(state);
   };
   const fail = (e: unknown) => set({ error: errorMessage(e) });
+  const reveals = createReveals((tab) => set({ tab }));
 
   // Bumped by start and stop: replies for an earlier run are dropped, so a stopped store
   // can't re-attach an editor.
@@ -176,6 +109,13 @@ export const createPanelStore = (transport: Transport): PanelStore => {
     if (current(at) && mine == selectionRun && id == state.selected)
       set({ selection: { id, info }, status: { id, info: status }, error: null });
   };
+
+  const changes = createChanges(
+    () => state.selected,
+    (changed) => {
+      if (changed.has("state")) loadSelection().catch(fail);
+    }
+  );
 
   const attach = async (id: number | null) => {
     const at = run;
@@ -228,21 +168,6 @@ export const createPanelStore = (transport: Transport): PanelStore => {
     transport.send({ type: "pick", on }).catch(fail);
   };
 
-  // Coalesced per frame: a burst of updates refetches once.
-  let frame: number | null = null;
-  const changed = new Set<Change>();
-  const schedule = () => {
-    frame ??= requestAnimationFrame(() => {
-      frame = null;
-      const id = state.selected;
-      for (const change of CHANGES) {
-        if (id == null || !changed.has(change)) continue;
-        for (const listener of changeListeners[change]) listener(id);
-      }
-      if (changed.has("state")) loadSelection().catch(fail);
-      changed.clear();
-    });
-  };
   const onPush = (push: Push) => {
     if (push.type == "editorsChanged") void refreshEditors();
     // Another panel's picking (the dock and the extension on one page) isn't ours.
@@ -252,20 +177,18 @@ export const createPanelStore = (transport: Transport): PanelStore => {
       if (!state.picking) return;
       // Ends picking in the other frames too.
       pick(false);
-      reveal = { id: push.id, path: push.path };
-      decorationsReveal = null;
-      // Shown in the Structure, whichever tab was open.
+      reveals.aim(push.id, push.path);
+      // Shown in the Structure, whichever tab was open; listeners hear once it's selected.
       set({ tab: "structure" });
       void select(push.id);
-      for (const listener of revealListeners) listener();
+      reveals.notify();
     } else if (push.type == "stateChanged" && push.id == state.selected) {
-      if (push.docChanged) changed.add("doc");
-      if (push.reconfigured) changed.add("config");
-      changed.add("state");
-      schedule();
+      const kinds: Change[] = ["state"];
+      if (push.docChanged) kinds.push("doc");
+      if (push.reconfigured) kinds.push("config");
+      changes.add(...kinds);
     } else if (push.type == "logChanged" && push.id == state.selected) {
-      changed.add("log");
-      schedule();
+      changes.add("log");
     }
   };
 
@@ -287,17 +210,13 @@ export const createPanelStore = (transport: Transport): PanelStore => {
       fail(e);
     }
     void refreshEditors().then(() => {
-      if (!resumed || !current(at)) return;
-      for (const change of CHANGES) changed.add(change);
-      schedule();
+      if (resumed && current(at)) changes.add();
     });
     return () => {
       run++;
       running = false;
       stopPushes();
-      if (frame != null) cancelAnimationFrame(frame);
-      frame = null;
-      changed.clear();
+      changes.cancel();
       if (state.picking) set({ picking: false });
       for (const request of [
         { type: "pick", on: false },
@@ -310,95 +229,14 @@ export const createPanelStore = (transport: Transport): PanelStore => {
   };
 
   return {
+    ...reveals.api,
     state: published,
     select,
-    on: (change, listener) => {
-      changeListeners[change].add(listener);
-      return () => {
-        changeListeners[change].delete(listener);
-      };
-    },
+    on: changes.on,
     pick,
     setTab: (tab) => set({ tab }),
     setRecording: (recording) => {
       if (recording != state.recording) set({ recording });
-    },
-    takeReveal: (id) => {
-      if (reveal?.id != id) return null;
-      const { path } = reveal;
-      reveal = null;
-      return path;
-    },
-    showType: (id, name, kind = "node") => {
-      typeReveal = { id, kind, name };
-      set({ tab: "schema" });
-      for (const listener of revealListeners) listener();
-    },
-    takeDecorationsReveal: (id) => {
-      if (decorationsReveal != id) return false;
-      decorationsReveal = null;
-      return true;
-    },
-    takeTypeReveal: (id) => {
-      if (typeReveal?.id != id) return null;
-      const { kind, name } = typeReveal;
-      typeReveal = null;
-      return { kind, name };
-    },
-    showNode: (id, path, { decorations = false } = {}) => {
-      reveal = { id, path };
-      decorationsReveal = decorations ? id : null;
-      set({ tab: "structure" });
-      for (const listener of revealListeners) listener();
-    },
-    showField: (id, index) => {
-      fieldReveal = { id, index };
-      set({ tab: "fields" });
-      for (const listener of revealListeners) listener();
-    },
-    takeFieldReveal: (id) => {
-      if (fieldReveal?.id != id) return null;
-      const { index } = fieldReveal;
-      fieldReveal = null;
-      return index;
-    },
-    showExtensions: (id) => {
-      extensionsReveal = id;
-      set({ tab: "extensions" });
-      for (const listener of revealListeners) listener();
-    },
-    takeExtensionsReveal: (id) => {
-      if (extensionsReveal != id) return false;
-      extensionsReveal = null;
-      return true;
-    },
-    showLogEntry: (id, index) => {
-      logReveal = { id, index };
-      set({ tab: "log" });
-      for (const listener of revealListeners) listener();
-    },
-    takeLogReveal: (id) => {
-      if (logReveal?.id != id) return null;
-      const { index } = logReveal;
-      logReveal = null;
-      return index;
-    },
-    showDom: (id, path) => {
-      domReveal = { id, path };
-      set({ tab: "dom" });
-      for (const listener of revealListeners) listener();
-    },
-    takeDomReveal: (id) => {
-      if (domReveal?.id != id) return null;
-      const { path } = domReveal;
-      domReveal = null;
-      return path;
-    },
-    onReveal: (listener) => {
-      revealListeners.add(listener);
-      return () => {
-        revealListeners.delete(listener);
-      };
     },
     transport,
     start: () => {

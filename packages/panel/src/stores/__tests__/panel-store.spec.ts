@@ -1,7 +1,8 @@
 // The store against a slow fake agent, as the extension's transport will be.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { EditorInfo, Push, Request, RequestType, Results } from "@stesura/wordgard-dev-tools";
-import { createPanelStore, type Change } from "../panel-store.ts";
+import type { Change } from "../changes.ts";
+import { createPanelStore } from "../panel-store.ts";
 import type { Transport } from "../../transport.ts";
 
 const fakeAgent = (ids: number[], delay = 20) => {

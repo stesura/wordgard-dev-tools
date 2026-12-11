@@ -2,7 +2,7 @@ import type { EditorInfo } from "@stesura/wordgard-dev-tools";
 import { atom } from "nanostores";
 import { expect, it } from "vitest";
 import type { Tab } from "../../tabs/tabs.ts";
-import type { Change } from "../panel-store.ts";
+import type { Change } from "../changes.ts";
 import { whileShown, type ShownStore } from "../while-shown.ts";
 
 const EDITOR = 1;
