@@ -2,7 +2,7 @@ import * as wordgardEditor from "wordgard/editor";
 import type { GardState } from "wordgard/state";
 import { boundOf } from "./internals.ts";
 import type { KeyBindingInfo, KeymapInfo } from "./protocol.ts";
-import { preview } from "./serialise.ts";
+import { preview } from "./values.ts";
 
 // Loaded with the serialisers, on the first panel request. The bindings in the order Wordgard's
 // keymap holds them: the `KeyBinding.source` facet's, then the default keymap unless turned off.

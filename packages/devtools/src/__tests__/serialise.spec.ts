@@ -3,7 +3,8 @@ import * as wordgardSchema from "wordgard/schema";
 import * as wordgardSet from "wordgard/set";
 import type { RangeSet } from "wordgard/set";
 import * as wordgardState from "wordgard/state";
-import { pathIn, preview, toSafe } from "../serialise.ts";
+import { pathIn } from "../paths.ts";
+import { preview, toSafe } from "../values.ts";
 
 it("copies values safely", () => {
   const cyclic: Record<string, unknown> = { a: 1 };

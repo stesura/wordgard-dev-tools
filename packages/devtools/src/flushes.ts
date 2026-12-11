@@ -3,7 +3,7 @@ import type { GardState, Transaction } from "wordgard/state";
 import * as wordgardSet from "wordgard/set";
 import { sourceLabel, sourceName, sourcesOf, type Source } from "./decorations.ts";
 import type { DecorationSummary, FlushDecorations, FlushSource } from "./protocol.ts";
-import { pathIn } from "./serialise.ts";
+import { pathIn } from "./paths.ts";
 import {
   COMPARE_LIMIT,
   asSet,

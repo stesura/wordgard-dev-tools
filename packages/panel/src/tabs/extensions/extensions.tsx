@@ -32,6 +32,7 @@ import {
 import { ExtensionMenu, type ExtensionTarget } from "./extension-menu.tsx";
 import { ExtensionPane, Row } from "./extension-views.tsx";
 import { ROW } from "#components/tree-row";
+import { LineTree } from "#components/line-tree";
 import { toggled, without } from "#lib/sets.ts";
 import { treeKey } from "#lib/tree.ts";
 import { createExtensionsSource, type ExtensionsSource } from "./extensions-source.ts";
@@ -45,12 +46,6 @@ const KEYS_SPLIT: SplitKind = {
   defaults: { horizontal: 440, vertical: 240 },
   min: { horizontal: 280, vertical: 100 },
 };
-
-/** The id of the tree row holding the target, if any. */
-const rowId = (target: EventTarget) =>
-  target instanceof Element
-    ? (target.closest("[data-extension]")?.getAttribute("data-extension") ?? null)
-    : null;
 
 const counted = (n: number, noun: string) => `${n} ${noun}${n == 1 ? "" : "s"}`;
 
@@ -333,44 +328,35 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
           </IconButton>
         </span>
       </div>
-      <div
+      <LineTree
         ref={setScrollElement}
-        role="tree"
-        aria-label="Extensions"
-        tabIndex={0}
-        aria-activedescendant={active == null ? undefined : `extension-${active}`}
+        label="Extensions"
+        activeId={active == null ? undefined : `extension-${active}`}
+        data="extension"
+        height={height}
+        indices={indices}
+        lines={lines}
+        className="min-w-0"
         onKeyDown={onKeyDown}
         onContextMenu={menu.onContextMenu}
-        onClick={(event) => {
-          const id = rowId(event.target);
+        onLine={(id) => {
           if (id != null) select(id);
         }}
-        onDoubleClick={(event) => {
-          const id = rowId(event.target);
-          if (id == null) return;
+        onLineDoubleClick={(id) => {
           if (id != selection.get()) select(id);
           setPaneOpen(true);
         }}
-        className="relative min-h-0 min-w-0 flex-1 overflow-auto outline-none focus-visible:ring-1 focus-visible:ring-ring"
-      >
-        <div style={{ height }}>
-          {indices.map((index) => {
-            const line = lines[index];
-            return (
-              line && (
-                <Row
-                  key={line.id}
-                  line={line}
-                  start={index * ROW}
-                  selected={line.id == selected}
-                  match={matchClass(line.id, searching)}
-                  onToggle={toggle}
-                />
-              )
-            );
-          })}
-        </div>
-      </div>
+        row={(line, index) => (
+          <Row
+            key={line.id}
+            line={line}
+            start={index * ROW}
+            selected={line.id == selected}
+            match={matchClass(line.id, searching)}
+            onToggle={toggle}
+          />
+        )}
+      />
     </SplitPane>
   );
   // The tree's menu is on shown rows; the pane's, on the tree's.

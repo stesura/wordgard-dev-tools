@@ -24,7 +24,7 @@ import {
   type Precedence,
 } from "./protocol.ts";
 import type { Entry } from "./registry.ts";
-import { preview } from "./serialise.ts";
+import { preview } from "./values.ts";
 import { tagFacets } from "./tags.ts";
 
 // Loaded with the serialisers, on the first panel request. The tree replays Wordgard's own walk

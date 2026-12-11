@@ -9,7 +9,7 @@ import type {
   SchemaParam,
   TagDecorations,
 } from "./protocol.ts";
-import { toSafe } from "./serialise.ts";
+import { toSafe } from "./values.ts";
 
 // Loaded with the serialisers, on the first panel request.
 

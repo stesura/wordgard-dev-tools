@@ -22,6 +22,7 @@ import { copy } from "#lib/clipboard.ts";
 import { selectedText } from "#lib/selected-text.ts";
 import { Row } from "./state-row.tsx";
 import { ROW } from "#components/tree-row";
+import { LineTree } from "#components/line-tree";
 import { toggled, without } from "#lib/sets.ts";
 import { treeKey } from "#lib/tree.ts";
 import { useNotice } from "#hooks/use-notice.ts";
@@ -243,43 +244,32 @@ export const State = ({ store, editorId }: { store: PanelStore; editorId: number
         </span>
       </div>
       <NoticeBar notice={notice} onClose={closeNotice} />
-      <div
+      <LineTree
         ref={container}
-        role="tree"
-        aria-label="State"
-        tabIndex={0}
-        aria-activedescendant={active == null ? undefined : `state-${active}`}
+        label="State"
+        activeId={active == null ? undefined : `state-${active}`}
+        data="line"
+        height={height}
+        indices={indices}
+        lines={lines}
         onKeyDown={onKeyDown}
         onContextMenu={menu.onContextMenu}
-        onClick={(event) => {
-          const id =
-            event.target instanceof Element
-              ? event.target.closest("[data-line]")?.getAttribute("data-line")
-              : null;
+        onLine={(id) => {
           if (id != null) setFocused(id);
           outline.hide();
         }}
-        className="relative min-h-0 flex-1 overflow-auto outline-none focus-visible:ring-1 focus-visible:ring-ring"
-      >
-        <div style={{ height }}>
-          {indices.map((index) => {
-            const line = lines[index];
-            return (
-              line && (
-                <Row
-                  key={line.id}
-                  line={line}
-                  start={index * ROW}
-                  selected={selected(line)}
-                  focused={line.id == focused}
-                  match={matchClass(line.id, searching)}
-                  onToggle={toggle}
-                />
-              )
-            );
-          })}
-        </div>
-      </div>
+        row={(line, index) => (
+          <Row
+            key={line.id}
+            line={line}
+            start={index * ROW}
+            selected={selected(line)}
+            focused={line.id == focused}
+            match={matchClass(line.id, searching)}
+            onToggle={toggle}
+          />
+        )}
+      />
       <StateMenu
         store={store}
         editorId={editorId}

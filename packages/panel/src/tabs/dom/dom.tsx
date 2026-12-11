@@ -17,6 +17,7 @@ import { keepRowInView, useRows } from "#hooks/use-rows.ts";
 import { flatten, folders, lineOf, search } from "./dom-lines.ts";
 import { Row } from "./dom-row.tsx";
 import { ROW } from "#components/tree-row";
+import { LineTree } from "#components/line-tree";
 import { toggled, without } from "#lib/sets.ts";
 import { treeKey } from "#lib/tree.ts";
 import { DomMenu, type DomTarget } from "./dom-menu.tsx";
@@ -198,41 +199,30 @@ export const Dom = ({ store, editorId }: { store: PanelStore; editorId: number }
           />
         </span>
       </div>
-      <div
+      <LineTree
         ref={container}
-        role="tree"
-        aria-label="DOM"
-        tabIndex={0}
-        aria-activedescendant={active == null ? undefined : `view-${active || "root"}`}
+        label="DOM"
+        activeId={active == null ? undefined : `view-${active || "root"}`}
+        data="dom"
+        height={height}
+        indices={indices}
+        lines={lines}
         onKeyDown={onKeyDown}
         onContextMenu={menu.onContextMenu}
-        onClick={(event) => {
-          const id =
-            event.target instanceof Element
-              ? event.target.closest("[data-dom]")?.getAttribute("data-dom")
-              : null;
+        onLine={(id) => {
           if (id != null) select(id);
         }}
-        className="relative min-h-0 flex-1 overflow-auto outline-none focus-visible:ring-1 focus-visible:ring-ring"
-      >
-        <div style={{ height }}>
-          {indices.map((index) => {
-            const line = lines[index];
-            return (
-              line && (
-                <Row
-                  key={line.id}
-                  line={line}
-                  start={index * ROW}
-                  focused={line.id == focused}
-                  match={matchClass(line.id, searching)}
-                  onToggle={toggle}
-                />
-              )
-            );
-          })}
-        </div>
-      </div>
+        row={(line, index) => (
+          <Row
+            key={line.id}
+            line={line}
+            start={index * ROW}
+            focused={line.id == focused}
+            match={matchClass(line.id, searching)}
+            onToggle={toggle}
+          />
+        )}
+      />
       <DomMenu
         store={store}
         editorId={editorId}

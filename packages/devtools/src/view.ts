@@ -1,6 +1,7 @@
 import type { Wordgard } from "wordgard/editor";
 import type { EditorStatus, Path, ViewInfo, ViewNode } from "./protocol.ts";
-import { locate, pathFrom, truncate } from "./serialise.ts";
+import { locate, pathFrom } from "./paths.ts";
+import { truncate } from "./values.ts";
 
 // Loaded with the serialisers, on the first panel request.
 

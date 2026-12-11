@@ -183,8 +183,7 @@ const createHandlers = (
     },
     logNodeDOM: ({ id, path }) => {
       const { wg } = entry(id);
-      const target = s.locate(wg.state.doc, path);
-      if (!target) throw new Error(`No node at path [${path.join(", ")}]`);
+      const target = s.nodeAtPath(wg.state.doc, path);
       const { element, name, own } = view.nodeElement(wg, path);
       console.log(
         own
@@ -276,9 +275,7 @@ const createHandlers = (
       return null;
     },
     logNode: ({ id, path, json, part }) => {
-      const found = s.locate(entry(id).wg.state.doc, path);
-      if (!found) throw new Error(`No node at path [${path.join(", ")}]`);
-      const { node, from } = found;
+      const { node, from } = s.nodeAtPath(entry(id).wg.state.doc, path);
       const to = from + node.length;
       const at = `${node.name} at range ${from}–${to}`;
       if (part == null) {

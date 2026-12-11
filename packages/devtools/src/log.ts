@@ -14,7 +14,7 @@ import type {
 } from "./protocol.ts";
 import { agentReading } from "./reads.ts";
 import type { Entry, Registry } from "./registry.ts";
-import { toSafe } from "./serialise.ts";
+import { toSafe } from "./values.ts";
 import { flushDecorations, logFlushDecorations, summaryOf } from "./flushes.ts";
 import { effectTypeOf } from "./internals.ts";
 

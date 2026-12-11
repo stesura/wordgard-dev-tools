@@ -3,7 +3,7 @@ import type { Path, Push } from "./protocol.ts";
 import { byAgent } from "./reads.ts";
 import type { Entry, Registry } from "./registry.ts";
 import { PICK_CURSOR } from "./pick-cursor.ts";
-import { locate } from "./serialise.ts";
+import { nodeAtPath } from "./paths.ts";
 
 // Loaded with the serialisers, on the first panel request.
 
@@ -62,9 +62,7 @@ const textAt = (wg: Wordgard, event: MouseEvent): Path | null => {
 /** What shows the node at `path`: its element, or a range over a text leaf. */
 const nodeBox = (wg: Wordgard, path: Path): { box: Element | Range; name: string } => {
   if (!path.length) return { box: wg.contentDOM, name: "Document" };
-  const found = locate(wg.state.doc, path);
-  if (!found) throw new Error(`No node at path [${path.join(", ")}]`);
-  const { node, from } = found;
+  const { node, from } = nodeAtPath(wg.state.doc, path);
   // nodeDOM is null for text.
   const element = node.isText ? null : wg.nodeDOM(from);
   if (element) return { box: element, name: node.name };
@@ -129,8 +127,7 @@ const same = (a: DOMRect[], b: DOMRect[]) =>
 /** The element showing the node: its own, or, for text, the element holding its start. */
 const nodeElement = (wg: Wordgard, path: Path): Element => {
   if (!path.length) return wg.contentDOM;
-  const found = locate(wg.state.doc, path);
-  if (!found) throw new Error(`No node at path [${path.join(", ")}]`);
+  const found = nodeAtPath(wg.state.doc, path);
   const element = found.node.isText ? null : wg.nodeDOM(found.from);
   if (element) return element;
   const { node } = wg.domAtPos(found.from, 1);

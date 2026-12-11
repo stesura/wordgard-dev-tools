@@ -12,7 +12,8 @@ import type {
   SetVerdict,
 } from "./protocol.ts";
 import type { Entry, Registry } from "./registry.ts";
-import { pathIn, preview, toSafe } from "./serialise.ts";
+import { pathIn } from "./paths.ts";
+import { preview, toSafe } from "./values.ts";
 import { asSet, compareSets, verdictOf, type SetItem } from "./sets.ts";
 import { classify, inside } from "./internals.ts";
 

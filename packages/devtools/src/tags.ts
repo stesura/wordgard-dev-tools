@@ -6,7 +6,7 @@ import { renderElt, selectorText } from "./decorations.ts";
 import { tagFacetsOf, type TagFacets } from "./internals.ts";
 import type { TagDecorations } from "./protocol.ts";
 import type { TypeDecorations } from "./schema.ts";
-import { preview } from "./serialise.ts";
+import { preview } from "./values.ts";
 
 // Loaded with the serialisers, on the first panel request. Tag decorations live in private facets
 // (see internals.ts); their functions of a tag are called only with a real node's tag.

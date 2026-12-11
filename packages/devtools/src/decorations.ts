@@ -11,7 +11,8 @@ import type {
   TextPart,
 } from "./protocol.ts";
 import { createQueryNamer, isQuery } from "./schema.ts";
-import { pathIn, plotPath, preview, truncate } from "./serialise.ts";
+import { pathIn, plotPath } from "./paths.ts";
+import { preview, truncate } from "./values.ts";
 import { asSet, walkSet, type SetItem, type TypedSet } from "./sets.ts";
 
 // Loaded with the serialisers, on the first panel request. Decorations' own fields are Wordgard
