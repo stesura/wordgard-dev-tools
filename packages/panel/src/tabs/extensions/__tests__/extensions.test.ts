@@ -88,6 +88,32 @@ it("logs and copies an extension from its context menu", async () => {
   await until(() => tab("Fields")?.getAttribute("aria-selected") == "true");
 });
 
+it("acts on the extension a row holds now, after a reconfigure keeps its id", async () => {
+  const editor = await setup();
+  const copied: string[] = [];
+  vi.spyOn(navigator.clipboard, "writeText").mockImplementation(async (text) => {
+    copied.push(text);
+  });
+  const before = await until(() => row("GardState.readOnly"));
+  const id = before.getAttribute("data-extension");
+  rightClick(before);
+  (await until(() => item("Copy name"))).click();
+  await until(() => copied.at(-1) == "GardState.readOnly");
+  await userEvent.keyboard("{Escape}");
+  // Another extension in the compartment: the same row id, its menu reopened on the same id.
+  editor.dispatch({
+    effects: slot.reconfigure(Decoration.Range.source.of(() => Decoration.Range.none)),
+  });
+  const after = await until(() => {
+    const element = tree()?.querySelector<HTMLElement>(`[data-extension='${id}']`);
+    return element?.textContent?.includes("Decoration.Range.source") && element;
+  });
+  rightClick(after);
+  (await until(() => item("Copy name"))).click();
+  await until(() => copied.length == 2);
+  expect(copied.at(-1)).toBe("Decoration.Range.source");
+});
+
 it("gives each panel a header, and the pane the row's menu from the keyboard", async () => {
   await setup();
   const copied: string[] = [];
