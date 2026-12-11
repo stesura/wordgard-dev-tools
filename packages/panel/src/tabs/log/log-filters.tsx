@@ -34,7 +34,7 @@ const eventOf = (row: LogRow) => row.userEvent ?? NONE;
  * while it has one still on, or none at all); the annotations a row must have; the decoration
  * flags its flush must have (while the Log asks for them).
  */
-type Filters = {
+export type Filters = {
   events: ReadonlySet<string>;
   hidden: ReadonlySet<Flag>;
   annotations: ReadonlySet<string>;

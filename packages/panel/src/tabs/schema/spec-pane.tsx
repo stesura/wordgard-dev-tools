@@ -15,7 +15,7 @@ import { json } from "#lib/json.ts";
 import { Tip } from "#components/tip";
 import { GuidePopover } from "#components/guide-popover";
 import { SPEC_EFFECTIVE_MARK, SPEC_EFFECTIVE_NODE } from "../../guides/guides.ts";
-import type { Kind } from "./schema-cards.tsx";
+import type { Kind } from "./card-parts.tsx";
 
 /** A card's id (`node-Paragraph`): its kind and name. */
 const parseCard = (card: string) => {

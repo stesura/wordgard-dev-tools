@@ -1,4 +1,3 @@
-import { FilterChip } from "#components/filter-chip";
 import { IconButton } from "#components/icon-button";
 import { CodeBracketIcon } from "#icons";
 import { createPane } from "#stores/pane.ts";
@@ -7,16 +6,12 @@ import { whileShown } from "#stores/while-shown.ts";
 import { LoadError } from "#components/load-error";
 import { fire } from "../../transport.ts";
 import { toggled } from "#lib/sets.ts";
-import { listMove } from "#lib/tree.ts";
 import { useCallback, useRef, useState, type KeyboardEvent } from "react";
-import { ClearFilters } from "#components/clear-filters";
-import { SearchInput, searchRest, searchStrip } from "#components/search-box";
 import { createMenuAnchor } from "#lib/menu-anchor.ts";
 import { createSchemaSource } from "./schema-source.ts";
 import type { PanelStore } from "#stores/panel-store.ts";
 import { SCHEMA_GROUPS, SCHEMA_MARKS, SCHEMA_NODES } from "../../guides/guides.ts";
 import { SplitPane } from "#components/split-pane";
-import { scrollInto } from "#lib/dom.ts";
 import { useStore } from "@nanostores/react";
 import {
   type SchemaFilters,
@@ -26,36 +21,25 @@ import {
   type FilteredSection,
   filterSection,
   pressedIn,
+  isFiltered,
 } from "./schema-filters.ts";
 import { type JSONView, type Log, SpecPane, jsonOf } from "./spec-pane.tsx";
 import { type MenuTarget, SchemaMenu } from "./schema-menu.tsx";
-import {
-  type Go,
-  GroupCard,
-  type Kind,
-  MarkCard,
-  NodeCard,
-  groupTags,
-  nodeTags,
-} from "./schema-cards.tsx";
+import type { Go, Kind } from "./card-parts.tsx";
+import { GroupCard, MarkCard, NodeCard, groupTags, nodeTags } from "./schema-cards.tsx";
 import { SchemaSection, count } from "./schema-heading.tsx";
-
-/** Scrolls to a card, below its section's sticky bar, and all of it when it fits. */
-const scrollToCard = (container: HTMLElement, card: Element) => {
-  const heading = card.closest("[data-list]")?.querySelector("[data-heading]");
-  const inset = heading instanceof HTMLElement ? heading.offsetHeight : 0;
-  scrollInto(container, card, inset);
-  const view = container.getBoundingClientRect();
-  const shown = card.getBoundingClientRect();
-  const below = shown.bottom - view.bottom;
-  if (below > 0) container.scrollTop += Math.min(below + 8, shown.top - view.top - inset);
-};
+import { cardOf, onCardKey, scrollToCard } from "./schema-nav.ts";
+import { SchemaToolbar } from "./schema-toolbar.tsx";
 
 /** The editor's node and mark types. Mounted per editor. */
 export const Schema = ({ store, editorId }: { store: PanelStore; editorId: number }) => {
-  const [source] = useState(() => createSchemaSource(store.transport, editorId));
+  const [{ source, savedFilters, pane }] = useState(() => ({
+    source: createSchemaSource(store.transport, editorId),
+    savedFilters: createSchemaFilters(),
+    // The JSON pane: saved, shared by every editor's Schema.
+    pane: createPane("wordgard-devtools:schema-json", true).pane,
+  }));
   const { value: schema, error } = useStore(source.state);
-  const [savedFilters] = useState(createSchemaFilters);
   const filters = useStore(savedFilters);
   const { query, open } = filters;
   const setFilters = (patch: Partial<SchemaFilters>) =>
@@ -64,8 +48,6 @@ export const Schema = ({ store, editorId }: { store: PanelStore; editorId: numbe
   // The card clicked or shown last (a "show type" from the Structure): ringed.
   const [selectedCard, setSelectedCard] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement | null>(null);
-  // Saved, shared by every editor's Schema.
-  const [{ pane }] = useState(() => createPane("wordgard-devtools:schema-json", true));
   const paneOpen = useStore(pane.open);
   // Kept from card to card.
   const [jsonView, setJSONView] = useState<JSONView>("spec");
@@ -111,46 +93,11 @@ export const Schema = ({ store, editorId }: { store: PanelStore; editorId: numbe
     [savedFilters]
   );
 
-  // Up and Down (Home, End) move between the cards, across the sections, from a card or anything in
-  // it; Right and Left move through a card: the card, then its links and tags. Enter on a card
-  // shows its JSON. A card focused is selected (onFocus). Escape anywhere in the list closes the
-  // JSON (not a popup's, which bubbles here through React).
+  // A card focused is selected (onFocus).
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     menu.onKeyDown(event);
     if (event.defaultPrevented) return;
-    const current = event.target;
-    if (!(current instanceof HTMLElement) || !event.currentTarget.contains(current)) return;
-    if (event.key == "Escape" && paneOpen) {
-      event.preventDefault();
-      closePane(false);
-      return;
-    }
-    const card = current.closest("[data-type]");
-    if (!(card instanceof HTMLElement)) return;
-    if (event.key == "Enter" && current == card) {
-      event.preventDefault();
-      showJSON(card.getAttribute("data-type") ?? "");
-      return;
-    }
-    if (event.key == "ArrowRight" || event.key == "ArrowLeft") {
-      const items = [card, ...card.querySelectorAll("[data-card-item]")].filter(
-        (item) => item instanceof HTMLElement
-      );
-      const next = items[items.indexOf(current) + (event.key == "ArrowRight" ? 1 : -1)];
-      if (!next) return;
-      event.preventDefault();
-      next.focus({ preventScroll: true });
-      return;
-    }
-    const cards = [...event.currentTarget.querySelectorAll("[data-type]")].filter(
-      (other) => other instanceof HTMLElement
-    );
-    const at = cards.indexOf(card);
-    const next = cards[listMove(event.key, at, cards.length) ?? -1];
-    if (!next) return;
-    event.preventDefault();
-    next.focus({ preventScroll: true });
-    scrollToCard(event.currentTarget, next);
+    onCardKey(event, { paneOpen, closePane: () => closePane(false), showJSON });
   };
 
   // Loads while its tab is shown: on showing (when the configuration changed meanwhile) and on
@@ -216,46 +163,24 @@ export const Schema = ({ store, editorId }: { store: PanelStore; editorId: numbe
     onClear: () => savedFilters.set({ ...savedFilters.get(), [key]: none }),
   });
   // A collapsed section counts as a filter.
-  const filtered =
-    query != "" ||
-    nodeSection.pressed.size > 0 ||
-    markSection.pressed.size > 0 ||
-    groupSection.pressed.size > 0 ||
-    !(open.node && open.group && open.mark);
+  const filtered = isFiltered(filters, [nodeSection, markSection, groupSection]);
   const clearAll = () => savedFilters.set(noFilters);
 
   return (
     <div className="@container flex min-h-0 flex-1 flex-col">
       <LoadError what="the schema" error={error} onRetry={() => void source.load()} />
-      <div className={searchStrip}>
-        <h3 className="shrink-0 font-medium">Schema</h3>
-        <SearchInput
-          value={query}
-          onChange={(event) => setFilters({ query: event.target.value })}
-          onKeyDown={(event) => {
-            // Clears the filter first; once empty, closes the JSON.
-            if (event.key != "Escape") return;
-            if (query) setFilters({ query: "" });
-            else if (paneOpen) closePane(false);
-          }}
-          aria-label="Filter the types"
-          placeholder="Filter node types, mark types and groups"
-        />
-        {filtered && <ClearFilters onClick={clearAll} />}
-        {schema && (
-          <span className={searchRest}>
-            <FilterChip pressed={open.node} onPressedChange={() => toggleOpen("node")}>
-              {schema.nodes.length} nodes
-            </FilterChip>
-            <FilterChip pressed={open.mark} onPressedChange={() => toggleOpen("mark")}>
-              {schema.marks.length} marks
-            </FilterChip>
-            <FilterChip pressed={open.group} onPressedChange={() => toggleOpen("group")}>
-              {schema.groups.length} groups
-            </FilterChip>
-          </span>
-        )}
-      </div>
+      <SchemaToolbar
+        schema={schema}
+        query={query}
+        onQuery={(next) => setFilters({ query: next })}
+        onEmptyEscape={() => {
+          if (paneOpen) closePane(false);
+        }}
+        filtered={filtered}
+        onClearAll={clearAll}
+        open={open}
+        onToggleOpen={toggleOpen}
+      />
       <SplitPane
         pane={
           paneOpen ? (
@@ -273,15 +198,11 @@ export const Schema = ({ store, editorId }: { store: PanelStore; editorId: numbe
           ref={container}
           className="min-h-0 flex-1 overflow-auto font-mono text-xs"
           onClick={(event) => {
-            const card =
-              event.target instanceof Element ? event.target.closest("[data-type]") : null;
-            if (card) setSelectedCard(card.getAttribute("data-type"));
+            const card = cardOf(event.target);
+            if (card != null) setSelectedCard(card);
           }}
           onDoubleClick={(event) => {
-            const card =
-              event.target instanceof Element
-                ? event.target.closest("[data-type]")?.getAttribute("data-type")
-                : null;
+            const card = cardOf(event.target);
             if (card) showJSON(card);
           }}
           onContextMenu={menu.onContextMenu}

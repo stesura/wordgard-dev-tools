@@ -26,30 +26,6 @@
         "maxCrap": 32,
         "reason": "A flat list of independent checks, one per decoration field.",
       },
-      {
-        "files": ["packages/panel/src/tabs/extensions/extensions.tsx"],
-        "functions": ["Extensions"],
-        "maxCognitive": 42,
-        "reason": "A tab component: what's left is its markup's conditionals.",
-      },
-      {
-        "files": ["packages/panel/src/tabs/log/log.tsx"],
-        "functions": ["Log"],
-        "maxCognitive": 33,
-        "reason": "A tab component: what's left is its markup's conditionals.",
-      },
-      {
-        "files": ["packages/panel/src/tabs/structure/structure.tsx"],
-        "functions": ["Structure"],
-        "maxCognitive": 32,
-        "reason": "A tab component: what's left is its markup's conditionals.",
-      },
-      {
-        "files": ["packages/panel/src/tabs/schema/schema.tsx"],
-        "functions": ["Schema"],
-        "maxCognitive": 30,
-        "reason": "A tab component: what's left is its markup's conditionals.",
-      },
     ],
   },
 }

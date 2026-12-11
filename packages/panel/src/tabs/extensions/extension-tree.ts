@@ -140,3 +140,11 @@ export const treeRow = (info: ExtensionsInfo, byFacet: boolean, id: string | nul
 /** A tree row's id in the view shown; null when that view has no row for it. */
 export const shownIdOf = (info: ExtensionsInfo, byFacet: boolean, id: string) =>
   byFacet ? facetsIdOf(facetsTree(info), id) : id;
+
+/** A row's node, by its id in the tree; null before the tree loads. */
+export const nodeIn = (info: ExtensionsInfo | null, id: string) =>
+  (info && nodeAt(info.root, id)) ?? null;
+
+/** A shown row's node (by facet, the tree row a facet's row stands for); null before the load. */
+export const shownNodeIn = (info: ExtensionsInfo | null, byFacet: boolean, id: string) =>
+  (info && treeRow(info, byFacet, id)?.node) ?? null;

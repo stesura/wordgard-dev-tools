@@ -1,7 +1,7 @@
 import { asJSON, persistent } from "#stores/persistent.ts";
 import { isRecord, stringSet } from "#lib/json.ts";
 import { includes } from "#lib/text.ts";
-import type { Kind } from "./schema-cards.tsx";
+import type { Kind } from "./card-parts.tsx";
 
 /** Every tag the types carry, in first-seen order. */
 export const tagsOf = <T>(types: T[], tags: (type: T) => string[]) => [
@@ -99,3 +99,9 @@ export const matching = <T extends { name: string }>(
       includes(type.name, query) &&
       tags(type).filter((tag) => pressed.has(tag)).length == pressed.size
   );
+
+/** Something is filtered out: a query, a pressed tag, or a collapsed section. */
+export const isFiltered = (filters: SchemaFilters, sections: FilteredSection[]) =>
+  filters.query != "" ||
+  sections.some((section) => section.pressed.size > 0) ||
+  !(filters.open.node && filters.open.group && filters.open.mark);

@@ -63,7 +63,7 @@ export const isFocusChange = (tr: Transaction) =>
 const customNames = new WeakMap<object, string>();
 let customCount = 0;
 /** Its debug name (`Annotation.define(name)`); the focus change's is "focus", as the Log's flag. */
-export const annotationName = (type: Transaction.Annotation.Type<unknown>) => {
+const annotationName = (type: Transaction.Annotation.Type<unknown>) => {
   if (type == wordgardEditor.Wordgard.isFocusChange) return "focus";
   if (type.name) return type.name;
   let name = customNames.get(type);

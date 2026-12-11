@@ -1,4 +1,4 @@
-import type { ExtensionNode, FacetOrder, Path } from "@stesura/wordgard-dev-tools";
+import type { ExtensionNode, ExtensionsInfo, FacetOrder, Path } from "@stesura/wordgard-dev-tools";
 import { closeOnEscape, paneHeader } from "#components/pane-header";
 import { cn } from "cn";
 import type { KeyboardEvent } from "react";
@@ -10,7 +10,7 @@ import { EXTENSION_DETAIL } from "../../guides/guides.ts";
 import { Tag } from "#components/ui/badge";
 import { Field } from "#components/node-pane";
 import type { MenuAnchor } from "#lib/menu-anchor.ts";
-import type { Line } from "./extension-tree.ts";
+import { treeRow, type Line } from "./extension-tree.ts";
 import type { RowValues } from "./extensions-source.ts";
 import { facetNote } from "./facet-notes.ts";
 
@@ -96,7 +96,7 @@ const placeOf = ({ from, to }: { from: number; to: number }) =>
  * The selected row: what it is, its values now, its links. Its actions are in its context menu
  * (the tree row's): the body takes focus for Shift+F10.
  */
-export const ExtensionPane = ({
+const ExtensionPane = ({
   id,
   node,
   values,
@@ -301,3 +301,32 @@ const Decorations = ({
     </ul>
   </section>
 );
+
+/** The selected row's pane: its tree row (by facet, a facet's row stands for one), its values. */
+export const ExtensionDetails = ({
+  info,
+  byFacet,
+  selected,
+  values,
+  ...rest
+}: {
+  info: ExtensionsInfo | null;
+  byFacet: boolean;
+  selected: string | null;
+  values: RowValues;
+} & Pick<Parameters<typeof ExtensionPane>[0], "menu" | "onShowNode" | "onShowRow" | "onClose">) => {
+  const row = info ? treeRow(info, byFacet, selected) : null;
+  return (
+    <ExtensionPane
+      id={row?.id ?? null}
+      node={row?.node ?? null}
+      // Another row's, until this one's load.
+      values={
+        row && values.id == row.id ? values : { ...values, values: null, output: null, error: null }
+      }
+      facets={info?.facets ?? []}
+      capped={info?.capped ?? false}
+      {...rest}
+    />
+  );
+};

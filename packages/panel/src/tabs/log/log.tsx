@@ -1,36 +1,25 @@
-import { whileShown } from "#stores/while-shown.ts";
 import { LoadError } from "#components/load-error";
 import { cn } from "cn";
-import { ClipboardDocumentIcon, NoSymbolIcon, RecordIcon, PauseIcon } from "#icons";
 import { NoticeBar } from "#components/notice-bar";
 import { useNotice } from "#hooks/use-notice.ts";
 import { copyRepro } from "./copy-repro.ts";
 import { useCallback, useRef, useState, type KeyboardEvent } from "react";
-import { SLOW_MS } from "@stesura/wordgard-dev-tools";
-import { Button } from "#components/ui/button";
-import { createLogSource, flushesChecked } from "./log-source.ts";
+import { createLogSource } from "./log-source.ts";
 import { createMenuAnchor } from "#lib/menu-anchor.ts";
 import type { PanelStore } from "#stores/panel-store.ts";
-import { Tip } from "#components/tip";
 import { SplitPane } from "#components/split-pane";
 import { keepRowInView, useRows } from "#hooks/use-rows.ts";
 import { SortHeading } from "#components/sort-heading";
 import { COLUMNS, HEADINGS, ROW, Row, type Sort, sorted } from "./log-rows.tsx";
 import { useStore } from "@nanostores/react";
-import {
-  FilterBar,
-  SettingBox,
-  createLogFilters,
-  filteredRows,
-  noFilters,
-} from "./log-filters.tsx";
+import { FilterBar, createLogFilters, filteredRows } from "./log-filters.tsx";
 import { RowMenu, type RowTarget } from "./row-menu.tsx";
-import { flushEnds, isSlow, rowMove, slowText } from "./log-format.ts";
+import { flushEnds, rowMove } from "./log-format.ts";
 import { useFollow } from "./use-follow.ts";
-import { GuidePopover } from "#components/guide-popover";
-import { LOG_DECORATIONS } from "../../guides/guides.ts";
 import { Timeline } from "./log-timeline.tsx";
 import { EntryPane } from "./entry-pane.tsx";
+import { LogToolbar } from "./log-toolbar.tsx";
+import { watchLog } from "./log-watch.ts";
 
 /**
  * The transaction log of one editor, with record/pause and per-update timing. Mounted per editor.
@@ -92,49 +81,24 @@ export const Log = ({ store, editorId }: { store: PanelStore; editorId: number }
 
   const { followRows, track } = useFollow(scroller, rowCount, chronological);
 
-  // Loads while its tab is shown: on showing (when the log changed meanwhile) and on each change.
   const container = useCallback(
     (element: HTMLDivElement | null) => {
       scroller.current = element;
       setScrollElement(element);
       if (!element) return;
       const untrack = track(element);
-      // The tab's red dot: kept mounted while hidden, this tab knows whether its editor records.
-      const report = () => store.setRecording(source.state.get().recording);
-      const stopSource = source.state.listen(report);
-      report();
-      const stop = whileShown(store, {
-        tab: "log",
+      const stop = watchLog({
+        element,
+        store,
         editorId,
-        on: "log",
-        load: () => void source.load(),
-        // An editor list change may be this editor reconnecting with a new log, under the same id.
-        reconnect: true,
-        // The tabs stay mounted: the banner would wait for the tab's return.
+        source,
+        filters: savedFilters,
         onHide: clearNotice,
-        // An entry another tab links to (a field's change): selected once its rows are in, and
-        // the list focused (the link that asked is in a hidden tab).
-        onReveal: () => {
-          const index = store.takeLogReveal(editorId);
-          if (index == null) return;
-          // The entry may be filtered out.
-          savedFilters.set(noFilters);
-          setSelected(index);
-          void source.load().then(() =>
-            requestAnimationFrame(() => {
-              select(index);
-              element
-                .querySelector<HTMLElement>("[role='listbox']")
-                ?.focus({ preventScroll: true });
-            })
-          );
-        },
+        reveal: (index, loaded) => (loaded ? select(index) : setSelected(index)),
       });
       return () => {
         stop();
         untrack();
-        stopSource();
-        store.setRecording(false);
         scroller.current = null;
       };
     },
@@ -165,94 +129,21 @@ export const Log = ({ store, editorId }: { store: PanelStore; editorId: number }
   const selectedRow = rows.find((row) => row.index == selected) ?? null;
   // Only a rendered row can be the active descendant.
   const activeRow = indices.some((index) => shown[index]?.index == selected) ? selectedRow : null;
-  const slowCount = rows.filter(isSlow).length;
   // Badges go on the last row shown of each flush.
   const ends = view.decorations ? flushEnds(filtered) : null;
-  const checked = view.decorations ? flushesChecked(rows) : null;
 
   return (
     <div className="@container flex min-h-0 flex-1 flex-col">
-      {/* Wraps when narrow: the recording settings go under the rest, at the right. */}
-      <div className="flex min-h-7 shrink-0 flex-wrap items-center gap-x-2 border-b bg-strip px-2 text-xs">
-        <Button
-          variant={view.recording ? "secondary" : "ghost"}
-          size="xs"
-          aria-pressed={view.recording}
-          onClick={() => void source.record(!view.recording)}
-        >
-          {view.recording ? <PauseIcon /> : <RecordIcon className="text-destructive" />}
-          {view.recording ? "Pause" : "Record"}
-        </Button>
-        <span className="whitespace-nowrap text-muted-foreground" aria-live="polite">
-          {filtered.length != rows.length && `${filtered.length} of `}
-          {rows.length} transaction{rows.length == 1 ? "" : "s"}
-          {view.size > 0 && rows.length >= view.size && ` (the last ${view.size} kept)`}
-          {slowCount > 0 && (
-            <span className={slowText}>
-              {" "}
-              · {slowCount} over {SLOW_MS} ms
-            </span>
-          )}
-        </span>
-        <Button
-          variant="ghost"
-          size="xs"
-          disabled={!rows.length}
-          onClick={() => {
-            setSelected(null);
-            void source.clear();
-          }}
-        >
-          <NoSymbolIcon /> Clear
-        </Button>
-        <Tip label="Copy a Node script that replays these transactions on plain Wordgard, to report a bug">
-          <Button
-            variant="ghost"
-            size="xs"
-            disabled={!rows.length}
-            onClick={() => void copyRepro(source, notify)}
-          >
-            <ClipboardDocumentIcon /> Copy as repro
-          </Button>
-        </Tip>
-        {checked && checked.checked < checked.flushes && (
-          <span className="whitespace-nowrap text-muted-foreground" aria-live="polite">
-            decorations checked for {checked.checked} of {checked.flushes} flushes
-          </span>
-        )}
-        {/* Takes the free space: an auto margin here would share it with the settings'. */}
-        <span className="grow" />
-        <span className="flex min-h-[27px] items-center gap-0.5">
-          <Tip label="Check what each flush did to the decoration sources: wasted rebuilds, sets not mapped. Calls every source twice per flush.">
-            <Button
-              variant="ghost"
-              size="xs"
-              aria-pressed={view.decorations}
-              onClick={() => void source.setDecorations(!view.decorations)}
-              className="aria-pressed:bg-foreground/10 aria-pressed:shadow-[inset_0_-2px_0_var(--color-ring)]"
-            >
-              Decorations
-            </Button>
-          </Tip>
-          <GuidePopover guide={LOG_DECORATIONS} label="About decorations in the Log" />
-        </span>
-        <span className="ml-auto flex min-h-[27px] items-center gap-2">
-          <SettingBox
-            source={source}
-            setting="selectPointer"
-            on={view.selectPointer}
-            label="record select.pointer"
-            tip="Record selections made with the pointer (clicks and drags in the editor)"
-          />
-          <SettingBox
-            source={source}
-            setting="focusChanges"
-            on={view.focusChanges}
-            label="record focus"
-            tip="Record focus changes: the empty transactions Wordgard dispatches when the editor gains or loses focus (clicking in the in-page panel takes it)"
-          />
-        </span>
-      </div>
+      <LogToolbar
+        source={source}
+        view={view}
+        shownCount={filtered.length}
+        onClear={() => {
+          setSelected(null);
+          void source.clear();
+        }}
+        onCopy={() => void copyRepro(source, notify)}
+      />
       <NoticeBar notice={notice} onClose={closeNotice} />
       <LoadError what="the log" error={view.error} onRetry={() => void source.load()} />
       <FilterBar
