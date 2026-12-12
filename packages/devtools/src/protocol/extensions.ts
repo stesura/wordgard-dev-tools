@@ -32,10 +32,7 @@ export type ExtensionNode = {
   field: number | null;
   /** A static decoration source's index, as the `decorations` request numbers sources. */
   source: number | null;
-  /**
-   * The first row providing a facet Wordgard exports or the app names: its resolved value is in
-   * `extension`.
-   */
+  /** A kept value's facet's name: Wordgard's, the app's or its debug name; null when unnamed. */
   facet: string | null;
   /** A kept facet value's place among its facet's: `ExtensionsInfo.facets[facet].values[index]`. */
   order: { facet: number; index: number; of: number } | null;
@@ -59,7 +56,13 @@ export type FacetValue = {
  * A facet and its values, by precedence, then in configuration order. `wordgard`: its name when
  * Wordgard exports it (the label may be the app's).
  */
-export type FacetOrder = { label: string; wordgard: string | null; values: FacetValue[] };
+export type FacetOrder = {
+  label: string;
+  wordgard: string | null;
+  values: FacetValue[];
+  /** A precedence moved a value: the order isn't the tree's. */
+  reordered: boolean;
+};
 
 export type ExtensionsInfo = {
   root: ExtensionNode;
@@ -71,12 +74,19 @@ export type ExtensionsInfo = {
   facets: FacetOrder[];
 };
 
-/** A row's values in the current state. */
+/** A value in full (`toSafe`'s limits), or the error reading it threw. */
+export type DetailValue = { value: unknown } | { error: string };
+
+/** A row's values, in full: the row shows a preview. */
 export type ExtensionDetail = {
-  /** A known facet's value (`state.facet`), on its first row. */
-  resolved: string | null;
-  /** A derived field's value; a field's. */
-  value: string | null;
+  /** Its own: a static facet value; what an unknown extension is. */
+  own: DetailValue | null;
+  /** A facet value's facet, as `state.facet` reads it now. */
+  resolved: DetailValue | null;
+  /** A field's or a derived field's value now. */
+  value: DetailValue | null;
+  /** What the facet's order decides, where Wordgard's facet has one: "new block". */
+  outcome: { label: string; value: string } | null;
 };
 
 /** A key binding, as Wordgard's keymap holds it. */

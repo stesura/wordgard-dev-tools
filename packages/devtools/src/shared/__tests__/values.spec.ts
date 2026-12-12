@@ -51,7 +51,7 @@ it("copies Wordgard sets as their entries, capped", () => {
   expect(toSafe(set)).toEqual({
     "[RangeSet]": [entry(1, 3, "a"), entry(2, 5, "b"), entry(4, 6, "c")],
   });
-  expect(toSafe({ comments: set }, 6, undefined, 1)).toEqual({
+  expect(toSafe({ comments: set }, 6, undefined, { setEntries: 1 })).toEqual({
     comments: { "[RangeSet]": [entry(1, 3, "a")], more: 2, exact: true },
   });
   expect(toSafe(set, 0)).toBe("[Object]");
@@ -63,7 +63,7 @@ it("copies Wordgard sets as their entries, capped", () => {
       i + 1,
     ])
   );
-  expect(toSafe(many, 6, undefined, 1)).toMatchObject({ more: 9, exact: false });
+  expect(toSafe(many, 6, undefined, { setEntries: 1 })).toMatchObject({ more: 9, exact: false });
   const points = wordgardSet.PointSet.create([
     [{ side: -1, trackMode: undefined, eq: () => false }, 4],
   ]);
@@ -91,4 +91,10 @@ it("walks an object whose toJSON needs arguments", () => {
     toJSON: (state: { facet: () => number }) => state.facet(),
   };
   expect(toSafe(value)).toEqual({ depth: 2, toJSON: "[Function toJSON]" });
+});
+
+it("cuts a copy past its budget, and says so", () => {
+  const budget = { left: 3 };
+  expect(toSafe([1, 2, 3, 4], 6, undefined, { budget })).toEqual([1, 2, "[Cut]", "[Cut]"]);
+  expect(budget.left).toBeLessThan(0);
 });

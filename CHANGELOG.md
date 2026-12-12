@@ -1,12 +1,36 @@
 ## Unreleased
 
+### Breaking changes
+
+Protocol 5: the `extension` request returns each value in full (`{value}` or `{error}`), with the row's own value as `own`, and each facet order says whether a precedence `reordered` it. A panel and a page on different protocols say so, as before.
+
 ### New features
+
+In the Extensions tab, the details show a value in full (a facet value, a field's, the facet's resolved value) where the row shows a preview, as a tree like the State tab's: its keys shown and what they hold closed, searchable, with expand and collapse all. Values up to a million characters, twelve levels deep. "Copy value" copies it in full.
+
+The Fields tab shows a field's value as the same tree. Every value of a facet shows the facet's resolved value, not only the first.
+
+In the Extensions tree, "Focus on this" (a row's context menu) narrows the tree to that row; a bar above it goes back up.
+
+In the Extensions tree, an unnamed array says what it holds (`holds GardState.schemaElement ×7, KeyBinding ×11`), in place of nothing.
 
 `attachDevtools(root?, options?)` registers the editors on the page that don't have the plugin, found with `Wordgard.findFromDOM` (a Wordgard after 0.7.0), by appending `wordgardDevtools(options)` to their configuration.
 
 ### Bug fixes
 
 With a Wordgard that calls `connect` on a plugin added to a connected editor (after 0.7.0), an editor whose devtools plugin a reconfigure removed stayed in the panel.
+
+In the Extensions details, a facet value's Order shows only where the order changes something: its place, links to the previous and next values, and a guide saying what the order does. When a precedence moved values, it lists those and the value's neighbours. For `KeyBinding.source` it links to the Key bindings pane. A schema element also shows the block the document fills in by default. The pane's explanations moved into guides.
+
+Values sent to the panel show Wordgard's objects by what they are, `[Mark.Type Link]`, `[Plot.Type Doc]`, `[GardState.Facet readOnly]`, not their fields (no more `[Circular]` back-references from a type's default node). A node or mark is named only when it's its type's default; others still show their parameter, marks or value. A state is `[GardState]`, not its document and selection.
+
+Switching "By facet" scrolls to the selected row.
+
+A collapsed object in the State tab says "1 key" and "1 item", not "1 keys".
+
+Escape in a search box clears the search and stops there: a pane that closes on Escape stays open until the next one.
+
+On a narrow Extensions toolbar, the count stays with the expand and collapse buttons.
 
 In the Extensions tree, a row's chevron no longer takes focus when clicked, as in the DOM and State trees, and the chevron has a name (Expand or Collapse).
 

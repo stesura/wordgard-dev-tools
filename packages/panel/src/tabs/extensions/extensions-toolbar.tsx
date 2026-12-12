@@ -51,12 +51,6 @@ export const ExtensionsToolbar = ({
       placeholder="Search names and values"
     />
     <span className={searchRest}>
-      {info && (
-        <span className="shrink-0 text-muted-foreground">
-          {byFacet ? counted(info.facets.length, "facet") : counted(info.count, "extension")}
-          {info.capped && ", some left out"}
-        </span>
-      )}
       <Tip label="Each facet, with its values in the order Wordgard gives them">
         <Button
           variant={byFacet ? "secondary" : "ghost"}
@@ -67,7 +61,16 @@ export const ExtensionsToolbar = ({
           By facet
         </Button>
       </Tip>
-      <ExpandCollapse onExpand={onExpand} onCollapse={onCollapse} />
+      {/* The count goes with the buttons it counts for. */}
+      <span className="flex shrink-0 items-center gap-1">
+        {info && (
+          <span className="whitespace-nowrap text-muted-foreground">
+            {byFacet ? counted(info.facets.length, "facet") : counted(info.count, "extension")}
+            {info.capped && ", some left out"}
+          </span>
+        )}
+        <ExpandCollapse onExpand={onExpand} onCollapse={onCollapse} />
+      </span>
       <IconButton
         ref={detailsButton}
         label="Extension details"

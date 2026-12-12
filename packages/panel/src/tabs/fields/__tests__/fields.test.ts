@@ -243,3 +243,24 @@ it("clears every field's history at once", async () => {
   expect(clearAll.disabled).toBe(true);
   expect(row("counter")?.textContent).toContain("2");
 });
+
+it("shows an object value as a tree that scrolls in its part, its menu on it", async () => {
+  await setup();
+  (await until(() => row("history"))).click();
+  const holder = await until(() => pane()?.querySelector<HTMLElement>("[data-field-value]"));
+  const tree = await until(() => holder.querySelector<HTMLElement>("[role='tree']"));
+  // The tree is the stop, not its holder.
+  expect(holder.hasAttribute("tabindex")).toBe(false);
+  // Inside the part: it scrolls itself, rather than the part scrolling it.
+  const part = holder.parentElement?.parentElement;
+  expect(tree.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    (part?.getBoundingClientRect().bottom ?? 0) + 1
+  );
+  const copied: string[] = [];
+  vi.spyOn(navigator.clipboard, "writeText").mockImplementation(async (text) => {
+    copied.push(text);
+  });
+  rightClick(tree);
+  (await until(() => item("Copy value"))).click();
+  await until(() => copied.some((text) => text.startsWith("{")));
+});

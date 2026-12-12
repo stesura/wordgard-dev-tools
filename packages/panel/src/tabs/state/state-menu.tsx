@@ -13,7 +13,8 @@ import { ContextMenuItem, ContextMenuSeparator } from "#components/ui/context-me
 import { copy } from "#lib/clipboard.ts";
 import type { MenuAnchor } from "#lib/menu-anchor.ts";
 import type { PanelStore } from "#stores/panel-store.ts";
-import { childOf, nodePathOf } from "./json-lines.ts";
+import { childOf } from "#lib/json-lines.ts";
+import { nodePathOf } from "./node-path.ts";
 
 export type MenuTarget = { keys: string[] };
 

@@ -16,8 +16,8 @@ export type Line = {
 export const pathOfId = (id: string) => (id ? id.split(".").map(Number) : []);
 const childId = (id: string, index: number) => (id ? `${id}.${index}` : String(index));
 
-/** The rows shown: the root's children, and theirs unless collapsed. */
-export const linesOf = (root: ExtensionNode, collapsed: ReadonlySet<string>) => {
+/** The rows shown: the root's children, and theirs unless collapsed. `from`: the root's id. */
+export const linesOf = (root: ExtensionNode, collapsed: ReadonlySet<string>, from = "") => {
   const lines: Line[] = [];
   const walk = (node: ExtensionNode, id: string, depth: number) => {
     node.children.forEach((child, i) => {
@@ -34,12 +34,12 @@ export const linesOf = (root: ExtensionNode, collapsed: ReadonlySet<string>) => 
       if (!closed) walk(child, at, depth + 1);
     });
   };
-  walk(root, "", 0);
+  walk(root, from, 0);
   return lines;
 };
 
 /** The ids of the rows whose node passes `test`, in display order. */
-const idsWhere = (root: ExtensionNode, test: (node: ExtensionNode) => boolean) => {
+const idsWhere = (root: ExtensionNode, test: (node: ExtensionNode) => boolean, from: string) => {
   const found: string[] = [];
   const walk = (node: ExtensionNode, id: string) =>
     node.children.forEach((child, i) => {
@@ -47,24 +47,37 @@ const idsWhere = (root: ExtensionNode, test: (node: ExtensionNode) => boolean) =
       if (test(child)) found.push(at);
       walk(child, at);
     });
-  walk(root, "");
+  walk(root, from);
   return found;
 };
 
 /** The ids of rows with children: what "collapse all" closes. */
-export const folders = (root: ExtensionNode) => idsWhere(root, (node) => node.children.length > 0);
+export const folders = (root: ExtensionNode, from = "") =>
+  idsWhere(root, (node) => node.children.length > 0, from);
 
 /** The node at an id. */
 export const nodeAt = (root: ExtensionNode, id: string) =>
   pathOfId(id).reduce<ExtensionNode | undefined>((node, i) => node?.children[i], root);
 
-/** The ids of rows whose label or value holds the query, in display order. */
-export const search = (root: ExtensionNode, query: string) => {
+/**
+ * The ids of rows whose label or value holds the query, in display order. Not an array's value:
+ * it names what it holds, whose own rows match.
+ */
+export const search = (root: ExtensionNode, query: string, from = "") => {
   const needle = query.toLowerCase();
-  return idsWhere(root, (node) =>
-    `${node.label} ${node.value ?? ""}`.toLowerCase().includes(needle)
+  return idsWhere(
+    root,
+    (node) =>
+      `${node.label} ${node.kind == "group" ? "" : (node.value ?? "")}`
+        .toLowerCase()
+        .includes(needle),
+    from
   );
 };
+
+/** Whether a row is `within`'s or below it. */
+export const isWithin = (id: string, within: string) =>
+  within == "" || id == within || id.startsWith(`${within}.`);
 
 /** The ids of an id's ancestors, outermost first. */
 export const ancestorsOf = (id: string) => {

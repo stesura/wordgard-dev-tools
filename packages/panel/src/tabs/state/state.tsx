@@ -17,10 +17,10 @@ import type { PanelStore } from "#stores/panel-store.ts";
 import { keepRowInView, useRows } from "#hooks/use-rows.ts";
 import { download, fileName, replaceFrom } from "./state-file.ts";
 import { NoticeBar } from "#components/notice-bar";
-import { type Line, ROOT, childOf, containers, flatten, keysOf, search } from "./json-lines.ts";
+import { type Line, ROOT, childOf, containers, flatten, keysOf, search } from "#lib/json-lines.ts";
 import { copy } from "#lib/clipboard.ts";
 import { selectedText } from "#lib/selected-text.ts";
-import { Row } from "./state-row.tsx";
+import { JsonRow } from "#components/json-row";
 import { ROW } from "#components/tree-row";
 import { LineTree } from "#components/line-tree";
 import { toggled, without } from "#lib/sets.ts";
@@ -259,8 +259,10 @@ export const State = ({ store, editorId }: { store: PanelStore; editorId: number
           outline.hide();
         }}
         row={(line, index) => (
-          <Row
+          <JsonRow
             key={line.id}
+            prefix="state"
+            data="line"
             line={line}
             start={index * ROW}
             selected={selected(line)}

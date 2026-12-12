@@ -152,7 +152,11 @@ export const SearchBox = ({
         if (event.key == "Enter") {
           event.preventDefault();
           search.go(search.index + (event.shiftKey ? -1 : 1));
-        } else if (event.key == "Escape") search.onQuery("");
+        } else if (event.key == "Escape" && search.query) {
+          // Handled: a pane closing on Escape stays open.
+          event.preventDefault();
+          search.onQuery("");
+        }
       }}
       aria-label={label}
       placeholder={placeholder}

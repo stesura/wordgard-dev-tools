@@ -1,4 +1,5 @@
 import * as wordgardEditor from "wordgard/editor";
+import * as wordgardState from "wordgard/state";
 import type { GardState } from "wordgard/state";
 import { sourcesOf } from "../decorations/decorations.ts";
 import { fieldsOf } from "../fields/fields.ts";
@@ -14,6 +15,7 @@ import {
 import type { Path } from "../protocol/document.ts";
 import {
   PRECEDENCES,
+  type DetailValue,
   type ExtensionDetail,
   type ExtensionNode,
   type ExtensionsInfo,
@@ -22,7 +24,7 @@ import {
   type Precedence,
 } from "../protocol/extensions.ts";
 import type { Entry } from "../page/registry.ts";
-import { preview } from "../shared/values.ts";
+import { preview, toSafe } from "../shared/values.ts";
 import { tagFacets } from "../decorations/tags.ts";
 import {
   className,
@@ -40,6 +42,17 @@ import {
 
 /** Rows sent per request. */
 export const EXTENSIONS = 5000;
+/** What an unnamed array's summary lists before "+n more". */
+const HOLDS = 4;
+/**
+ * A detail value past this, as JSON, isn't sent: `toSafe` bounds depth, not breadth. The panel
+ * draws only the rows in view; the cost is the copy, sent on each state change while selected.
+ */
+const DETAIL_LIMIT = 1_000_000;
+/** Levels a detail value keeps: the panel's tree opens them one at a time. */
+const DETAIL_DEPTH = 12;
+/** Values a detail copy visits before giving up: a broad value isn't copied whole to be refused. */
+const DETAIL_VALUES = 100_000;
 
 /** The app's names: `wordgardDevtools({fields, names})`. */
 export type Labels = Pick<Entry, "fields" | "names">;
@@ -93,7 +106,6 @@ const build = (state: GardState, labels: Labels): { root: Shape; facets: FacetOr
   const sources = sourcesOf(state);
   const pointSource = read(wordgardEditor, ["Decoration", "Point", "source"]);
   const rangeSource = read(wordgardEditor, ["Decoration", "Range", "source"]);
-  const facetsShown = new Set<unknown>();
   // Wordgard's private tag facets, named by the factories that provide them.
   const tagged = tagFacets(state);
   const facetNames = new Map(knownFacets());
@@ -167,6 +179,7 @@ const build = (state: GardState, labels: Labels): { root: Shape; facets: FacetOr
     made.named = ownLabel(ext) != null;
     describe(made, ext);
     children(made, ext, prec, at);
+    if (made.node.kind == "group" && !made.named) made.node.value = holds(made);
     return made;
   };
 
@@ -242,23 +255,43 @@ const build = (state: GardState, labels: Labels): { root: Shape; facets: FacetOr
     }
   };
 
-  /** A facet value's row: its value, its facet's name (on the first), a source's index. */
+  /** A facet value's row: its value, its facet (and its name), a source's index. */
   const describeProvider = (made: Shape, provider: Provider) => {
     const { node } = made;
-    const name = facetName(provider.facet);
     node.value = provider.isStatic
       ? (preview(provider.value) ?? String(provider.value))
       : "computed";
-    if (name && !facetsShown.has(provider.facet)) {
-      facetsShown.add(provider.facet);
-      node.facet = name;
-      made.facet = provider.facet;
-    }
+    node.facet = facetName(provider.facet);
+    made.facet = provider.facet;
     if (provider.isStatic && (provider.facet === pointSource || provider.facet === rangeSource)) {
       const kind = provider.facet === pointSource ? "point" : "range";
       const index = sources.findIndex((s) => s.kind == kind && s.fn === provider.value);
       node.source = index < 0 ? null : index;
     }
+  };
+
+  /**
+   * What an unnamed array holds, for its row: its kept fields, facets' values, compartments and
+   * named rows, by label and count. Arrays and precedences are looked into; the rest, not.
+   */
+  const holds = (group: Shape) => {
+    const counts = new Map<string, number>();
+    const walk = (shape: Shape) => {
+      for (const child of shape.children) {
+        const { kind, label, duplicate } = child.node;
+        // A dropped row holds only what Wordgard keeps from there.
+        if (duplicate) walk(child);
+        else if ((kind == "group" || kind == "precedence") && !child.named) walk(child);
+        else counts.set(label, (counts.get(label) ?? 0) + 1);
+      }
+    };
+    walk(group);
+    if (counts.size == 0) return null;
+    const listed = [...counts]
+      .slice(0, HOLDS)
+      .map(([label, n]) => (n > 1 ? `${label} ×${n}` : label));
+    const rest = counts.size - HOLDS;
+    return `holds ${listed.join(", ")}${rest > 0 ? `, +${rest} more` : ""}`;
   };
 
   /** The rows inside: walked at the paths `keptOccurrences` recorded. */
@@ -333,6 +366,7 @@ const build = (state: GardState, labels: Labels): { root: Shape; facets: FacetOr
       label: facet.label,
       wordgard: facet.wordgard,
       values: order.map(({ value }) => value),
+      reordered: order.some(({ value }, i) => value !== facet.values[i]),
     };
   });
   return { root, facets };
@@ -371,21 +405,51 @@ const at = (state: GardState, labels: Labels, path: Path) => {
   return found;
 };
 
-/** A row's values in the current state: a known facet's, a field's. */
+const guarded = (read: () => unknown): DetailValue => {
+  try {
+    const budget = { left: DETAIL_VALUES };
+    const value = toSafe(read(), DETAIL_DEPTH, undefined, { budget });
+    if (budget.left < 0)
+      return { error: `Too large to show (over ${DETAIL_VALUES} values): log it to the console.` };
+    const size = JSON.stringify(value)?.length ?? 0;
+    return size > DETAIL_LIMIT
+      ? { error: `Too large to show (${size} characters as JSON): log it to the console.` }
+      : { value };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
+};
+
+/**
+ * What a facet's order decides, now: for `schemaElement`, the block the document fills in, the
+ * first node type that fits in it (a `defaultBlock` one first). Not when that's inline.
+ */
+const outcomeOf = (state: GardState, facet: GardState.Facet<unknown, unknown> | null) => {
+  if (!facet || facet !== read(wordgardState, ["GardState", "schemaElement"])) return null;
+  try {
+    const tag = state.schema.defaultContentTag(state.doc.type);
+    if (tag && !tag.type.isBlock) return null;
+    return { label: "new block", value: tag ? tag.type.name : "none" };
+  } catch {
+    return null;
+  }
+};
+
+/** A row's values in full: its own, its facet's now, a field's now. */
 export const extensionDetail = (state: GardState, labels: Labels, path: Path): ExtensionDetail => {
-  const { facet, field } = at(state, labels, path);
-  const guarded = (read: () => unknown) => {
-    try {
-      return preview(read());
-    } catch (e) {
-      return `error: ${e instanceof Error ? e.message : String(e)}`;
-    }
-  };
+  const { node, ext, facet, field } = at(state, labels, path);
+  const provider = node.duplicate ? null : providerOf(ext);
   return {
+    own: provider?.isStatic
+      ? guarded(() => provider.value)
+      : node.kind == "unknown"
+        ? guarded(() => ext)
+        : null,
     resolved: facet ? guarded(() => state.facet(facet.reader)) : null,
     value: field
       ? guarded(() => (isField(field) ? state.field(field, false) : state.field(field)))
       : null,
+    outcome: outcomeOf(state, facet),
   };
 };
 

@@ -32,8 +32,8 @@ const node = (
 });
 
 const root = node("configuration", [
-  node("highest", [node("field #1"), node("facet #1", [], '"x"')]),
-  node("Feature", [node("facet #2")]),
+  node("highest", [node("field #1"), { ...node("facet #1", [], '"x"'), kind: "facet" }]),
+  node("Feature", [node("facet #2")], "holds facet #2"),
   node("facet #3"),
 ]);
 
@@ -60,6 +60,15 @@ it("finds folders, nodes, matches and ancestors", () => {
   expect(nodeAt(root, "5.1")).toBeUndefined();
   expect(search(root, "FACET")).toEqual(["0.1", "1.0", "2"]);
   expect(search(root, '"x"')).toEqual(["0.1"]);
+  // An array's value names what it holds: its own row matches, not the array.
+  expect(search(root, "holds")).toEqual([]);
+  // From a focused row: its rows, by their ids in the whole tree.
+  expect(search(nodeAt(root, "0") ?? root, "facet", "0")).toEqual(["0.1"]);
+  expect(folders(nodeAt(root, "1") ?? root, "1")).toEqual([]);
+  expect(linesOf(nodeAt(root, "0") ?? root, new Set(), "0").map((l) => [l.id, l.depth])).toEqual([
+    ["0.0", 0],
+    ["0.1", 0],
+  ]);
   expect(ancestorsOf("1.0.2")).toEqual(["1", "1.0"]);
   expect(pathOfId("1.0")).toEqual([1, 0]);
   expect(pathOfId("")).toEqual([]);
@@ -78,6 +87,7 @@ it("regroups the rows by facet, each row standing for the tree's", () => {
           { path: [1, 0], prec: "high", value: "ƒ b", from: "Feature" },
           { path: [0, 1], prec: "default", value: "ƒ a", from: "" },
         ],
+        reordered: true,
       },
     ],
   };

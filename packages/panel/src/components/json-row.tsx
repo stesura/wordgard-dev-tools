@@ -1,6 +1,6 @@
 import { cn } from "cn";
-import { TreeRow } from "#components/tree-row";
-import type { Line } from "./json-lines.ts";
+import { TreeRow } from "./tree-row.tsx";
+import type { Line } from "#lib/json-lines.ts";
 
 const valueColour: Record<Line["type"], string> = {
   string: "text-green-700 dark:text-green-400",
@@ -10,7 +10,10 @@ const valueColour: Record<Line["type"], string> = {
   bracket: "text-muted-foreground",
 };
 
-export const Row = ({
+/** A line of JSON in a tree: its key, its value or brackets, what a closed one holds. */
+export const JsonRow = ({
+  prefix,
+  data,
   line,
   start,
   selected,
@@ -18,6 +21,10 @@ export const Row = ({
   match,
   onToggle,
 }: {
+  /** Before the line's id in the row's element id: unique in the panel. */
+  prefix: string;
+  /** The `data-` attribute carrying the line's id, as the tree's `data`. */
+  data: string;
   line: Line;
   start: number;
   selected: boolean;
@@ -28,8 +35,8 @@ export const Row = ({
 }) => {
   return (
     <TreeRow
-      id={`state-${line.id}`}
-      data="line"
+      id={`${prefix}-${line.id}`}
+      data={data}
       line={line}
       folder={line.kind == "open" && line.size > 0}
       start={start}
@@ -45,7 +52,8 @@ export const Row = ({
       <span className={cn("truncate", valueColour[line.type])}>{line.text}</span>
       {line.collapsed && (
         <span className="text-muted-foreground">
-          {line.size} {line.text.startsWith("[") ? "items" : "keys"}
+          {line.size} {line.text.startsWith("[") ? "item" : "key"}
+          {line.size == 1 ? "" : "s"}
         </span>
       )}
     </TreeRow>

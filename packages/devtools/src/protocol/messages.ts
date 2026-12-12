@@ -10,7 +10,7 @@ import type { DecorationsInfo } from "./decorations.ts";
 import type { ExtensionDetail, ExtensionsInfo, KeymapInfo } from "./extensions.ts";
 import type { EditorStatus, ViewInfo } from "./view.ts";
 
-export const PROTOCOL = 4;
+export const PROTOCOL = 5;
 export const SOURCE = "wordgard-devtools";
 
 export type EditorInfo = {

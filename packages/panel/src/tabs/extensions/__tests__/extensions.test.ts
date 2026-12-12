@@ -12,7 +12,7 @@ it("shows the configuration, a row's values, and reloads on a reconfigure", asyn
   expect(row("compartment #")).toBeDefined();
   // A known facet: its resolved value, now.
   (await until(() => row("GardState.readOnly"))).click();
-  await until(() => pane()?.textContent?.includes("resolved"));
+  await until(() => pane()?.textContent?.includes("Resolved"));
   expect(pane()?.textContent).toContain("false");
 
   editor.dispatch({ effects: slot.reconfigure(GardState.readOnly.of(true)) });
@@ -171,16 +171,21 @@ it("opens from a reconfigured entry in the Log", async () => {
 it("shows a facet value's place among its facet's, and regroups the tree by facet", async () => {
   await setup();
   const order = () => pane()?.querySelector<HTMLElement>("[aria-label='Order']");
-  (await until(() => row("GardState.schemaElement"))).click();
+  // `steps`, below the rows drawn: the search selects its first value in the tree, "e", last.
+  const search = await until(() =>
+    shadow().querySelector<HTMLInputElement>("input[aria-label='Search the extensions']")
+  );
+  search.focus();
+  await userEvent.keyboard("steps");
   const section = await until(() => order());
-  expect(section.textContent).toMatch(/Order in GardState\.schemaElement: #1 of \d+/);
-  expect(section.textContent).toContain("Joined in order.");
-  expect(section.querySelector("[aria-current='true']")?.textContent).toContain("#1");
-  // Another value: its row is selected, and the pane shows it.
-  (await until(() => section.querySelector<HTMLButtonElement>("li button"))).click();
-  await until(() => order()?.querySelector("[aria-current='true']")?.textContent?.includes("#2"));
+  // The heading, its guide, the place: the rest is in the guide.
+  expect(section.querySelector("h4")?.textContent).toBe("Order");
+  expect(section.textContent).toContain("#5 of 5");
+  expect(section.querySelector("button[aria-label='About this order']")).not.toBeNull();
+  section.querySelector<HTMLButtonElement>("button[aria-label='Previous value']")?.click();
+  await until(() => order()?.textContent?.includes("#4 of 5"));
   const second = tree()?.querySelector("[aria-selected='true']")?.textContent;
-  expect(second).toMatch(/#2 of \d+/);
+  expect(second).toMatch(/#4 of 5/);
 
   const byFacet = await until(() =>
     [...shadow().querySelectorAll<HTMLButtonElement>("button")].find(
@@ -190,9 +195,9 @@ it("shows a facet value's place among its facet's, and regroups the tree by face
   byFacet.click();
   await until(() => byFacet.getAttribute("aria-pressed") == "true");
   // The selection follows: the same value, now under its facet.
-  await until(() => tree()?.querySelector("[aria-selected='true']")?.textContent?.startsWith("#2"));
-  expect(order()?.querySelector("[aria-current='true']")?.textContent).toContain("#2");
-  expect(row("GardState.readOnly")?.getAttribute("aria-level")).toBe("1");
+  await until(() => tree()?.querySelector("[aria-selected='true']")?.textContent?.startsWith("#4"));
+  expect(order()?.textContent).toContain("#4 of 5");
+  expect(heading("steps")?.getAttribute("aria-level")).toBe("1");
   // Its menu acts on the tree's row.
   const copied: string[] = [];
   vi.spyOn(navigator.clipboard, "writeText").mockImplementation(async (text) => {
@@ -200,7 +205,7 @@ it("shows a facet value's place among its facet's, and regroups the tree by face
   });
   rightClick(await until(() => tree()?.querySelector<HTMLElement>("[aria-selected='true']")));
   (await until(() => item("Copy name"))).click();
-  await until(() => copied.includes("GardState.schemaElement"));
+  await until(() => copied.includes("steps"));
   byFacet.click();
   await until(() => byFacet.getAttribute("aria-pressed") == "false");
   await until(() => tree()?.querySelector("[aria-selected='true']")?.textContent == second);
@@ -218,7 +223,7 @@ it("keeps the selected value by facet across a reconfigure that shifts the facet
   const readOnly = await until(() => heading("GardState.readOnly"));
   const before = readOnly.getAttribute("data-extension");
   readOnly.click();
-  await until(() => pane()?.textContent?.includes("Order in GardState.readOnly"));
+  await until(() => pane()?.querySelector("h3")?.textContent == "GardState.readOnly");
   // A facet sorting before it: its place in the list moves down one.
   editor.dispatch({
     effects: slot.reconfigure([
@@ -228,7 +233,7 @@ it("keeps the selected value by facet across a reconfigure that shifts the facet
   });
   await until(() => heading("Decoration.Range.source"));
   expect(heading("GardState.readOnly")?.getAttribute("data-extension")).not.toBe(before);
-  await until(() => pane()?.textContent?.includes("Order in GardState.readOnly"));
+  await until(() => pane()?.querySelector("h3")?.textContent == "GardState.readOnly");
   expect(tree()?.querySelector("[aria-selected='true']")?.textContent).toMatch(/^#1/);
 });
 
@@ -264,4 +269,93 @@ it("closes the extension's pane, and opens it from its button or a double click"
   await until(() => !pane());
   button()?.click();
   await until(() => pane());
+});
+
+it("shows Wordgard's objects by what they are, the default block, the resolved value", async () => {
+  await setup();
+  // basicSchema's first element: the document's node type, by name.
+  (await until(() => row("GardState.schemaElement"))).click();
+  await until(() => pane()?.querySelector("[data-value] pre")?.textContent == '"[Plot.Type Doc]"');
+  // What its order decides now, and its place: no precedence moved any, so no list.
+  await until(() => pane()?.textContent?.includes("new blockParagraph"));
+  const order = await until(() => pane()?.querySelector("[aria-label='Order']"));
+  expect(order.textContent).toMatch(/#1 of \d+/);
+  expect(order.querySelector("ol")).toBeNull();
+  // Every element, joined, each by name: a search marks the match.
+  const resolved = await until(() => pane()?.querySelector<HTMLElement>("[aria-label='Resolved']"));
+  const tree = await until(() => resolved.querySelector("[role='tree']"));
+  expect(tree.textContent).toContain('"[Mark Strong]"');
+  expect(tree.textContent).toContain('"[Leaf LineBreak]"');
+  const search = await until(() =>
+    resolved.querySelector<HTMLInputElement>("input[aria-label='Search the resolved value']")
+  );
+  search.focus();
+  await userEvent.keyboard("Heading");
+  await until(() => tree.querySelector(".search-current")?.textContent?.includes("Heading"));
+  // Escape clears the search, and leaves the pane open.
+  await userEvent.keyboard("{Escape}");
+  await until(() => search.value == "");
+  expect(pane()).not.toBeNull();
+});
+
+it("lists only the values a precedence moved, and this one's neighbours", async () => {
+  await setup();
+  // Below the rows drawn: the search reveals and selects its first value in the tree, "e".
+  const search = await until(() =>
+    shadow().querySelector<HTMLInputElement>("input[aria-label='Search the extensions']")
+  );
+  search.focus();
+  await userEvent.keyboard("steps");
+  const list = await until(() => pane()?.querySelector("[aria-label='Order'] ol"));
+  expect([...list.querySelectorAll("li")].map((li) => li.textContent)).toEqual([
+    "#1–#3 · default",
+    '#4"d"',
+    '#5low"e"in low',
+  ]);
+});
+
+it("sends the key bindings' order to the Key bindings pane", async () => {
+  await setup();
+  (await until(() => row("KeyBinding.source"))).click();
+  const order = await until(() => pane()?.querySelector<HTMLElement>("[aria-label='Order']"));
+  expect(order.querySelector("ol")).toBeNull();
+  const link = await until(() =>
+    [...order.querySelectorAll<HTMLButtonElement>("button")].find(
+      (button) => button.textContent == "Key bindings"
+    )
+  );
+  link.click();
+  await until(() => shadow().querySelector("aside[aria-label='Key bindings']"));
+});
+
+it("narrows the tree to a row, and back", async () => {
+  await setup();
+  // basicSchema's array, by what it holds.
+  const schema = await until(() =>
+    [...(tree()?.querySelectorAll<HTMLElement>("[data-extension]") ?? [])].find((element) =>
+      element.textContent?.includes("holds GardState.schemaElement")
+    )
+  );
+  const id = schema.getAttribute("data-extension") ?? "";
+  rightClick(schema);
+  (await until(() => item("Focus on this"))).click();
+  const bar = await until(() =>
+    shadow().querySelector<HTMLElement>("nav[aria-label='Focused extension']")
+  );
+  expect(bar.querySelector("[aria-current='location']")?.textContent).toMatch(/^\d+ extensions$/);
+  // Its rows only, as top lines, by their ids in the whole tree.
+  await until(() => tree()?.querySelector(`[data-extension='${id}.0'][aria-level='1']`));
+  expect(row("count")).toBeUndefined();
+  [...bar.querySelectorAll<HTMLButtonElement>("button")]
+    .find((button) => button.textContent == "configuration")
+    ?.click();
+  await until(() => !shadow().querySelector("nav[aria-label='Focused extension']"));
+  await until(() => row("count"));
+  // Focused on the selected row: its first row is selected, as it isn't drawn.
+  schema.click();
+  rightClick(await until(() => tree()?.querySelector<HTMLElement>(`[data-extension='${id}']`)));
+  (await until(() => item("Focus on this"))).click();
+  await until(() =>
+    tree()?.querySelector(`[data-extension='${id}.0'][aria-selected='true'][aria-level='1']`)
+  );
 });

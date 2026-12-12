@@ -1,6 +1,12 @@
 import type { ExtensionNode } from "@stesura/wordgard-dev-tools";
 import { useStore } from "@nanostores/react";
-import { ArrowUpRightIcon, ClipboardDocumentIcon, CodeBracketIcon, CommandLineIcon } from "#icons";
+import {
+  ArrowUpRightIcon,
+  ClipboardDocumentIcon,
+  CodeBracketIcon,
+  CommandLineIcon,
+  ViewfinderCircleIcon,
+} from "#icons";
 import { AnchoredMenu } from "#components/anchored-menu";
 import { ContextMenuItem, ContextMenuSeparator } from "#components/ui/context-menu";
 import { copy } from "#lib/clipboard.ts";
@@ -14,6 +20,8 @@ export const ExtensionMenu = ({
   nodeOf,
   focusBack,
   onLog,
+  onCopyValue,
+  onFocus,
   onShowField,
 }: {
   anchor: MenuAnchor<ExtensionTarget>;
@@ -21,6 +29,10 @@ export const ExtensionMenu = ({
   /** Where focus goes when it closes; else the element it opened on. */
   focusBack: HTMLElement | null;
   onLog: (id: string, resolved: boolean) => void;
+  /** Copies its value in full when loaded, else its preview. */
+  onCopyValue: (id: string) => void;
+  /** Narrows the tree to the row; undefined where the tree isn't shown (by facet). */
+  onFocus?: (id: string) => void;
   onShowField: (index: number) => void;
 }) => {
   const target = useStore(anchor.target);
@@ -32,9 +44,14 @@ export const ExtensionMenu = ({
       <ContextMenuItem onClick={() => id != null && onLog(id, false)}>
         <CommandLineIcon /> Log to console
       </ContextMenuItem>
-      {node?.facet != null && (
+      {node?.kind == "facet" && !node.duplicate && (
         <ContextMenuItem onClick={() => id != null && onLog(id, true)}>
           <CommandLineIcon /> Log its facet&apos;s value
+        </ContextMenuItem>
+      )}
+      {onFocus && node && node.children.length > 0 && (
+        <ContextMenuItem onClick={() => id != null && onFocus(id)}>
+          <ViewfinderCircleIcon /> Focus on this
         </ContextMenuItem>
       )}
       {field != null && (
@@ -46,8 +63,9 @@ export const ExtensionMenu = ({
       <ContextMenuItem onClick={() => node && void copy(node.label)}>
         <ClipboardDocumentIcon /> Copy name
       </ContextMenuItem>
-      {node?.value != null && (
-        <ContextMenuItem onClick={() => node.value != null && void copy(node.value)}>
+      {/* An array's value says what it holds: not one to copy. */}
+      {node?.value != null && node.kind != "group" && (
+        <ContextMenuItem onClick={() => id != null && onCopyValue(id)}>
           <ClipboardDocumentIcon /> Copy value
         </ContextMenuItem>
       )}

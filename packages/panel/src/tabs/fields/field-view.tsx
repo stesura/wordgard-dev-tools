@@ -13,6 +13,7 @@ import { HistoryItem, HistoryMenu, type HistoryTarget } from "./field-history.ts
 import { ValueMenu } from "./field-menu.tsx";
 import type { Path } from "@stesura/wordgard-dev-tools";
 import { SetView } from "#components/set-view";
+import { JsonView } from "#components/json-view";
 import { cn } from "cn";
 import { readSet } from "#lib/set-value.ts";
 import { scrollInto } from "#lib/dom.ts";
@@ -193,7 +194,12 @@ export const FieldView = ({
       </div>
       <SplitPane kind={FIELD_SPLIT} orientation={orientation} pane={history}>
         <Part title="Value">
-          <div onContextMenu={valueMenu.onContextMenu} onKeyDown={valueMenu.onKeyDown}>
+          <div
+            // A tree fills the part and scrolls itself, its rows drawn only in view.
+            className={set ? undefined : "flex h-full min-h-0 flex-col"}
+            onContextMenu={valueMenu.onContextMenu}
+            onKeyDown={valueMenu.onKeyDown}
+          >
             {/* A stop of its own: its menu opens from the keyboard, and keys scroll it. */}
             {set ? (
               <div data-field-value tabIndex={0} className={valueFocus}>
@@ -208,9 +214,15 @@ export const FieldView = ({
                 )}
               </div>
             ) : (
-              <pre data-field-value tabIndex={0} className={cn("whitespace-pre-wrap", valueFocus)}>
-                {json(field.value)}
-              </pre>
+              // Keyed by field: another starts closed. The stop: a tree itself, else this.
+              <div
+                key={field.index}
+                data-field-value
+                tabIndex={typeof field.value == "object" && field.value != null ? undefined : 0}
+                className={cn("flex min-h-0 flex-1 flex-col", valueFocus)}
+              >
+                <JsonView value={field.value} label={`${field.name}'s value`} fill />
+              </div>
             )}
           </div>
         </Part>

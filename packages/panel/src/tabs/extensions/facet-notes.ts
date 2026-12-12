@@ -10,6 +10,7 @@ const ALL = "All are called, in order.";
 const ATTRIBUTES =
   "Merged: where two set one attribute, the first wins; classes and styles are joined.";
 
+/** What the order of a facet's values does, for the facets Wordgard exports. */
 const NOTES: Record<string, string> = {
   "Wordgard.editable": FIRST,
   "Wordgard.cspNonce": FIRST,
@@ -38,12 +39,26 @@ const NOTES: Record<string, string> = {
   "Wordgard.clipboardInputTextFilter": FILTER,
   "Wordgard.updateListener": ALL,
   "Wordgard.transactionListener": ALL,
-  "KeyBinding.source":
-    "For a key, the first binding whose command returns true wins (the Key bindings pane lists them all).",
+  "KeyBinding.source": "For a key, the first binding whose command returns true wins.",
   "Transaction.extender": "Called last to first: the first one sees what the others added.",
   "GardState.isAtom": "Where two set one node type, the first wins.",
-  "GardState.schemaElement": "Joined in order.",
+  "GardState.schemaElement":
+    "The schema lists its node and mark types in this order, a `defaultBlock` node first. Among parse rules of equal precedence, the first type whose rule matches reads the HTML; the first node type that fits is what Wordgard fills in.",
 };
+
+/** Where the order changes nothing a reader sees: all run, or the smallest wins. */
+const UNORDERED = new Set([
+  "Wordgard.updateListener",
+  "Wordgard.transactionListener",
+  "Wordgard.cursorBlinkRate",
+]);
 
 /** What the order of a facet's values does; null when it depends on a facet we don't know. */
 export const facetNote = (label: string): string | null => NOTES[label] ?? null;
+
+/**
+ * Whether a facet's order is worth showing: a known facet's unless it changes nothing; an
+ * unknown one's when a precedence moved values.
+ */
+export const orderMatters = (label: string, reordered: boolean) =>
+  UNORDERED.has(label) ? false : label in NOTES || reordered;

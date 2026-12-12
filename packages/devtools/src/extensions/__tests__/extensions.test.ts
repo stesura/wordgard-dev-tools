@@ -106,13 +106,25 @@ it("lists the configuration as Wordgard walks it", async () => {
   const readOnly = find(root, "GardState.readOnly");
   const path = readOnly && pathTo(root, readOnly);
   if (!path) throw new Error("No readOnly row");
-  expect(await ask({ type: "extension", id, path })).toEqual({ resolved: "false", value: null });
+  expect(await ask({ type: "extension", id, path })).toEqual({
+    own: { value: false },
+    resolved: { value: false },
+    value: null,
+    outcome: null,
+  });
   const derivedRow = find(root, "compartment #1")?.children[0];
   const derivedPath = derivedRow && pathTo(root, derivedRow);
   if (!derivedPath) throw new Error("No derived row");
-  expect((await ask({ type: "extension", id, path: derivedPath })).value).toBe("4");
+  expect((await ask({ type: "extension", id, path: derivedPath })).value).toEqual({ value: 4 });
   wg.dispatch({ changes: { from: 1, to: 2 } });
-  expect((await ask({ type: "extension", id, path: derivedPath })).value).toBe("3");
+  expect((await ask({ type: "extension", id, path: derivedPath })).value).toEqual({ value: 3 });
+  // Every kept value has its facet's resolved value, not only the first.
+  const second = flat(root).find((n) => n.value == '"b"');
+  const secondPath = second && pathTo(root, second);
+  if (!secondPath) throw new Error("No second value");
+  expect((await ask({ type: "extension", id, path: secondPath })).resolved).toEqual({
+    value: wg.state.facet(choices.reader),
+  });
 
   const logged = vi.spyOn(console, "log").mockImplementation(() => {});
   await ask({ type: "logExtension", id, path });
@@ -247,6 +259,9 @@ it("orders each facet's values as Wordgard does: by precedence, then configurati
     expect(node?.order).toEqual({ facet: facetIndex, index, of: 6 });
   }
   expect(order?.values[0]?.from).toBe("slot › highest");
+  expect(order?.reordered).toBe(true);
+  // All at default precedence: the tree's order.
+  expect(facets.find((facet) => facet.label == "GardState.schemaElement")?.reordered).toBe(false);
   // The facet and the compartment by the app's names, the others as before.
   expect(find(root, "slot")?.kind).toBe("compartment");
   expect(facets.some((facet) => facet.label == "GardState.schemaElement")).toBe(true);
@@ -363,4 +378,70 @@ it("keeps a named array's row inside a wrapper, and Wordgard's name for a rename
   // `fields` names a field first, as in the Fields tab.
   expect(find(root, "counter")?.kind).toBe("field");
   expect(find(root, "renamed")).toBeUndefined();
+});
+
+it("says what an unnamed array holds, and sends a value in full", async () => {
+  const long = "x".repeat(200);
+  const nested = [counter, [twice.of(1), twice.of(2)], GardState.prec.low(maybe.of(long))];
+  const named = [twice.of(3), twice.of(4)];
+  const { wg, id } = open([nested, named, choices.of("c")], { counter });
+  registry().register(wg, undefined, undefined, { named });
+  const { root } = await ask({ type: "extensions", id });
+  const outer = root.children[0];
+  const inner = outer?.children[0];
+  // Arrays and precedences are looked into; a named array is one entry; past four, counted.
+  expect(inner).toMatchObject({ kind: "group", label: "3 extensions" });
+  expect(inner?.value).toMatch(/^holds counter, facet #\d+ ×2, facet #\d+$/);
+  expect(outer?.value).toMatch(/^holds counter, facet #\d+ ×2, facet #\d+, named, \+1 more$/);
+  expect(find(root, "named")?.value).toBe("2 extensions");
+  // The row's preview is cut; the detail isn't.
+  const row = flat(root).find((n) => n.value?.startsWith('"xxx'));
+  const path = row && pathTo(root, row);
+  if (!path) throw new Error("No long row");
+  expect(row?.value?.length).toBeLessThan(long.length);
+  expect((await ask({ type: "extension", id, path })).own).toEqual({ value: long });
+});
+
+it("leaves out a value too large to send, and sees through a dropped wrapper", async () => {
+  const huge = Array.from({ length: 100_000 }, (_, i) => `value ${i}`);
+  const inner = [GardState.prec.highest(maybe.of("kept"))];
+  const lists = GardState.Facet.define<string[]>();
+  // Few values, many characters.
+  const long = ["x".repeat(600_000), "y".repeat(600_000)];
+  const { id } = open([[lists.of(huge)], [inner, GardState.prec.high(inner)], lists.of(long)]);
+  const { root } = await ask({ type: "extensions", id });
+  const big = flat(root).find((n) => n.value?.startsWith('["value 0"'));
+  const path = big && pathTo(root, big);
+  if (!path) throw new Error("No large row");
+  // Too many values: the copy gives up.
+  expect((await ask({ type: "extension", id, path })).own).toMatchObject({
+    error: expect.stringMatching(/^Too large to show \(over \d+ values\)/),
+  });
+  const wide = flat(root).find((n) => n.value?.startsWith('["xxx'));
+  const widePath = wide && pathTo(root, wide);
+  if (!widePath) throw new Error("No long row");
+  expect((await ask({ type: "extension", id, path: widePath })).own).toMatchObject({
+    error: expect.stringMatching(/^Too large to show \(\d+ characters as JSON\)/),
+  });
+  // The first `inner` is dropped for the later, higher one; what it holds is kept there.
+  const holder = root.children[0]?.children[1];
+  expect(holder?.value).toMatch(/^holds facet #\d+$/);
+});
+
+it("names Wordgard's objects, and gives the schema's default block", async () => {
+  const { id } = open([]);
+  const { root } = await ask({ type: "extensions", id });
+  const elements = flat(root).filter((n) => n.label == "GardState.schemaElement");
+  // By what they are, not their insides.
+  expect(elements.map((n) => n.value)).toEqual(
+    expect.arrayContaining(['"[Plot.Type Doc]"', '"[Mark Strong]"', '"[Plot.Tag Paragraph]"'])
+  );
+  const [first] = elements;
+  const path = first && pathTo(root, first);
+  if (!path) throw new Error("No schema element");
+  const detail = await ask({ type: "extension", id, path });
+  expect(detail.outcome).toEqual({ label: "new block", value: "Paragraph" });
+  expect(detail.resolved).toMatchObject({
+    value: expect.arrayContaining(["[Mark Strong]", "[Mark.Type Link]"]),
+  });
 });

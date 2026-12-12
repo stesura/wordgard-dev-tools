@@ -1,7 +1,6 @@
-import type { Path } from "@stesura/wordgard-dev-tools";
-import { isRecord } from "#lib/json.ts";
-import { includes } from "#lib/text.ts";
-import { withSiblings } from "#lib/siblings.ts";
+import { isRecord } from "./json.ts";
+import { includes } from "./text.ts";
+import { withSiblings } from "./siblings.ts";
 
 export const ROOT = "$";
 
@@ -57,21 +56,6 @@ const childId = (id: string, key: string | number) => `${id}/${encodeURIComponen
 /** A line's keys from the root; a closing line's are its object's. */
 export const keysOf = (id: string) =>
   id.replace(/#$/, "").split("/").slice(1).map(decodeURIComponent);
-
-/**
- * A node object's path in the document (`doc`, then `content` and an index, down), or null for
- * other values.
- */
-export const nodePathOf = (keys: string[]): Path | null => {
-  if (keys[0] != "doc") return null;
-  const path: number[] = [];
-  for (let i = 1; i < keys.length; i += 2) {
-    const index = Number(keys[i + 1]);
-    if (keys[i] != "content" || !Number.isInteger(index)) return null;
-    path.push(index);
-  }
-  return path;
-};
 
 export const childOf = (value: unknown, key: string): unknown =>
   Array.isArray(value) ? value[Number(key)] : isRecord(value) ? value[key] : undefined;

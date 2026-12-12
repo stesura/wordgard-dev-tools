@@ -10,7 +10,9 @@ import {
   ancestorsOf,
   facetsTree,
   folders,
+  isWithin,
   linesOf,
+  nodeAt,
   nodeIn,
   search,
   shownIdOf,
@@ -24,6 +26,7 @@ import { treeKey } from "#lib/tree.ts";
 import { createExtensionsModel } from "./extensions-model.ts";
 import { ExtensionsToolbar } from "./extensions-toolbar.tsx";
 import { watchExtensions } from "./extensions-watch.ts";
+import { FocusBar } from "./focus-bar.tsx";
 import { KeymapPane } from "./keymap-pane.tsx";
 
 // The extensions | the key bindings: on the right when the tab is wide, under it below that.
@@ -52,6 +55,9 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
     paneMenu,
     logExtension,
     logShown,
+    copyValue,
+    copyShown,
+    setFocus,
     logKeyBinding,
   } = model;
   const { value: info, error } = useStore(source.tree.state);
@@ -63,10 +69,16 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
   const byFacet = useStore(model.byFacet);
   const paneOpen = useStore(detailsPane.open);
   const collapsed = useStore(tree.collapsed);
+  const focus = useStore(model.focus);
   const facets = info && byFacet ? facetsTree(info) : null;
-  // The rows shown: the tree, or the facets view, whose rows stand for the tree's.
-  const root = facets?.root ?? info?.root ?? null;
-  const lines = root ? linesOf(root, collapsed) : [];
+  // The tree narrowed to a row, while it's there and holds rows.
+  const focusNode = info && !byFacet && focus != null ? nodeAt(info.root, focus) : undefined;
+  const focused = focusNode && focusNode.children.length > 0 ? focus : null;
+  // The rows shown: the tree (or the focused row's), or the facets view, whose rows stand for
+  // the tree's. `from`: the shown root's id.
+  const root = (focused != null ? focusNode : null) ?? facets?.root ?? info?.root ?? null;
+  const from = focused ?? "";
+  const lines = root ? linesOf(root, collapsed, from) : [];
   const { indices, height } = useRows(scrollElement, lines.length, ROW);
 
   const container = useCallback(
@@ -86,7 +98,11 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
     }
     treeKey(event, lines, selected, {
       folder: (line) => line.node.children.length > 0,
-      parent: (line) => ancestorsOf(line.id).at(-1) ?? null,
+      // The focused row isn't shown: its children are top lines.
+      parent: (line) => {
+        const parent = ancestorsOf(line.id).at(-1) ?? null;
+        return parent == focused ? null : parent;
+      },
       toggle: tree.toggle,
       focus: (line, position) => {
         select(line.id);
@@ -95,25 +111,31 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
     });
   };
 
-  // A match opens the rows holding it, is selected and scrolled to.
-  const reveal = (id: string) => {
+  // A match opens the rows holding it, is selected and scrolled to. `within`: the rows shown.
+  const reveal = (id: string, within = root, at = from) => {
     const next = tree.openTo(id);
     select(id);
-    if (root)
+    if (within)
       centreRow(
         scrollElement,
-        linesOf(root, next).findIndex((line) => line.id == id),
+        linesOf(within, next, at).findIndex((line) => line.id == id),
         ROW
       );
   };
-  const find = root ? (query: string) => search(root, query) : null;
+  const find = root ? (query: string) => search(root, query, from) : null;
   const searching = useSearch(find, reveal);
 
   // A row of the tree, in the view shown.
   const showRow = (id: string) => {
     const shown = info ? shownIdOf(info, byFacet, id) : id;
-    if (shown != null) reveal(shown);
+    if (shown == null) return;
+    // Outside the focused row: the whole tree again.
+    if (focused != null && info && (shown == focused || !isWithin(shown, focused))) {
+      setFocus(null);
+      reveal(shown, info.root, "");
+    } else reveal(shown);
   };
+  const focusOn = byFacet ? undefined : setFocus;
   const active = indices.some((index) => lines[index]?.id == selected) ? selected : null;
 
   const extensions = (
@@ -128,6 +150,7 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
             menu={paneMenu}
             onShowNode={(path) => store.showNode(editorId, path, { decorations: true })}
             onShowRow={showRow}
+            onShowKeys={() => keysPane.set(true)}
             onClose={detailsPane.close}
           />
         ) : null
@@ -138,10 +161,21 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
         searching={searching}
         info={info}
         byFacet={byFacet}
-        onByFacet={setByFacet}
+        onByFacet={(on) => {
+          setByFacet(on);
+          // The selection, in the other view: scrolled to, as it may be far from the top.
+          const id = selection.get();
+          if (!info || id == null) return;
+          const shown = on ? facetsTree(info).root : info.root;
+          centreRow(
+            scrollElement,
+            linesOf(shown, tree.collapsed.get()).findIndex((line) => line.id == id),
+            ROW
+          );
+        }}
         onExpand={tree.expandAll}
         onCollapse={() => {
-          if (root) tree.collapseAll(folders(root));
+          if (root) tree.collapseAll(folders(root, from));
         }}
         detailsShown={paneOpen}
         detailsButton={detailsButton}
@@ -150,6 +184,9 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
         keysButton={keysButton}
         onKeysToggle={keysPane.toggle}
       />
+      {info && focused != null && (
+        <FocusBar root={info.root} focused={focused} onFocus={setFocus} />
+      )}
       <LineTree
         ref={setScrollElement}
         label="Extensions"
@@ -210,6 +247,8 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
         nodeOf={shownNodeOf}
         focusBack={scrollElement}
         onLog={logShown}
+        onCopyValue={copyShown}
+        onFocus={focusOn}
         onShowField={showField}
       />
       <ExtensionMenu
@@ -217,6 +256,8 @@ export const Extensions = ({ store, editorId }: { store: PanelStore; editorId: n
         nodeOf={nodeOf}
         focusBack={null}
         onLog={logExtension}
+        onCopyValue={copyValue}
+        onFocus={focusOn}
         onShowField={showField}
       />
     </div>

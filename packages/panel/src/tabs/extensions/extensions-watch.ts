@@ -1,6 +1,6 @@
 import type { PanelStore } from "#stores/panel-store.ts";
 import { whileShown } from "#stores/while-shown.ts";
-import { shownIdOf } from "./extension-tree.ts";
+import { nodeAt, shownIdOf } from "./extension-tree.ts";
 import type { ExtensionsModel } from "./extensions-model.ts";
 
 /**
@@ -13,7 +13,8 @@ export const watchExtensions = (
   editorId: number,
   model: ExtensionsModel
 ) => {
-  const { source, selection, byFacet, keysPane, keymapSource, rowOf, loadSelected, select } = model;
+  const { source, selection, byFacet, focus, keysPane, keymapSource, rowOf, loadSelected, select } =
+    model;
   const stopTree = whileShown(store, {
     tab: "extensions",
     editorId,
@@ -25,6 +26,10 @@ export const watchExtensions = (
       const real = byFacet.get() ? rowOf(id)?.id : undefined;
       void source.tree.load().then(() => {
         const loaded = source.tree.state.get().value;
+        // A focus whose row is gone, or holds nothing now, ends: it won't come back on its own.
+        const focused = focus.get();
+        if (loaded && focused != null && !nodeAt(loaded.root, focused)?.children.length)
+          focus.set(null);
         if (real == null || !loaded || !byFacet.get() || selection.get() != id) return;
         select(shownIdOf(loaded, true, real));
       });

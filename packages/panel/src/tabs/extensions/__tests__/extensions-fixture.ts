@@ -13,9 +13,10 @@ let mounted: MountedDevtools | null = null;
 export const tree = () =>
   shadow().querySelector<HTMLElement>("[role='tree'][aria-label='Extensions']");
 
+/** A row by its label: its text starts with it (an array's value may name others). */
 export const row = (text: string) =>
   [...(tree()?.querySelectorAll<HTMLElement>("[data-extension]") ?? [])].find((element) =>
-    element.textContent?.includes(text)
+    element.textContent?.startsWith(text)
   );
 
 /** A top-level row whose text starts with `text`: by facet, a facet's heading, not a value. */
@@ -30,6 +31,9 @@ export const count = GardState.Field.define<number>({ create: () => 1, update: (
 
 export const slot = GardState.Compartment.define();
 
+/** A facet a precedence reorders: its first value, at low, goes last. */
+export const steps = GardState.Facet.define<string>({ name: "steps" });
+
 const marks = () => Decoration.Point.set([[Decoration.Point.attributes({ class: "mark" }), 0]]);
 
 export const setup = async () => {
@@ -42,6 +46,8 @@ export const setup = async () => {
       slot.of(GardState.readOnly.of(false)),
       Decoration.Point.source.of(marks),
       basicSchema(),
+      GardState.prec.low(steps.of("e")),
+      ["a", "b", "c", "d"].map((step) => steps.of(step)),
       wordgardDevtools({ name: "x", fields: { count } }),
     ],
   });
