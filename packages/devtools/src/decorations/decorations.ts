@@ -40,15 +40,8 @@ export type Source = {
 /** Point sources, then range sources. `combine` appends Wordgard's node selection to the points. */
 export const sourcesOf = (state: GardState): Source[] => {
   const { Decoration } = wordgardEditor;
-  let points: readonly ((state: GardState) => unknown)[];
-  let ranges: readonly ((state: GardState) => unknown)[];
-  try {
-    points = state.facet(Decoration.Point.source.reader);
-    ranges = state.facet(Decoration.Range.source.reader);
-  } catch {
-    // A Wordgard without these facets.
-    return [];
-  }
+  const points = state.facet(Decoration.Point.source.reader);
+  const ranges = state.facet(Decoration.Range.source.reader);
   return [
     ...points.map((fn, i): Source => ({ kind: "point", fn, builtIn: i == points.length - 1 })),
     ...ranges.map((fn): Source => ({ kind: "range", fn, builtIn: false })),
@@ -65,13 +58,7 @@ const classesOf = () =>
     const found = new Map<unknown, DecorationKind>();
     const { Decoration } = wordgardEditor;
     const { Elt } = wordgardDoc;
-    const add = (kind: DecorationKind, make: () => object) => {
-      try {
-        found.set(make().constructor, kind);
-      } catch {
-        // An older Wordgard: that kind shows as "decoration".
-      }
-    };
+    const add = (kind: DecorationKind, make: () => object) => found.set(make().constructor, kind);
     add("attributes", () => Decoration.Point.attributes({}));
     add("wrapper", () => Decoration.Point.wrapper(Elt.mk("span", [0])));
     add("shape", () => Decoration.Point.shape(Elt.mk("span")));
@@ -81,7 +68,7 @@ const classesOf = () =>
   })());
 
 const isWidget = (value: unknown): value is wordgardEditor.Widget =>
-  typeof wordgardEditor.Widget == "function" && value instanceof wordgardEditor.Widget;
+  value instanceof wordgardEditor.Widget;
 
 const kindOf = (value: unknown): DecorationKind => {
   if (typeof value != "object" || value == null) return "decoration";

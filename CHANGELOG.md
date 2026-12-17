@@ -4,6 +4,8 @@
 
 Protocol 5: the `extension` request returns each value in full (`{value}` or `{error}`), with the row's own value as `own`, and each facet order says whether a precedence `reordered` it. A panel and a page on different protocols say so, as before.
 
+Requires `wordgard` ~0.8.0 (0.8.x).
+
 ### New features
 
 In the Extensions tab, the details show a value in full (a facet value, a field's, the facet's resolved value) where the row shows a preview, as a tree like the State tab's: its keys shown and what they hold closed, searchable, with expand and collapse all. Values up to a million characters, twelve levels deep. "Copy value" copies it in full.
@@ -14,11 +16,17 @@ In the Extensions tree, "Focus on this" (a row's context menu) narrows the tree 
 
 In the Extensions tree, an unnamed array says what it holds (`holds GardState.schemaElement ×7, KeyBinding ×11`), in place of nothing.
 
-`attachDevtools(root?, options?)` registers the editors on the page that don't have the plugin, found with `Wordgard.findFromDOM` (a Wordgard after 0.7.0), by appending `wordgardDevtools(options)` to their configuration.
+The Extensions tab names Wordgard 0.8's `GardState.parseRule` facet and says what its order does.
+
+`attachDevtools(root?, options?)` registers the editors on the page that don't have the plugin, found with `Wordgard.findFromDOM` (Wordgard 0.8), by appending `wordgardDevtools(options)` to their configuration.
 
 ### Bug fixes
 
-With a Wordgard that calls `connect` on a plugin added to a connected editor (after 0.7.0), an editor whose devtools plugin a reconfigure removed stayed in the panel.
+The Extensions tab names `Menu.Item.source` (it looked for `Menu.source`, which doesn't exist, and showed the debug name `menuItem`).
+
+The Schema tab flags a mark `keepOnSplit` unless its spec sets it to `false`: Wordgard 0.8 made it the default.
+
+With Wordgard 0.8, which calls `connect` on a plugin added to a connected editor, an editor whose devtools plugin a reconfigure removed stayed in the panel.
 
 In the Extensions details, a facet value's Order shows only where the order changes something: its place, links to the previous and next values, and a guide saying what the order does. When a precedence moved values, it lists those and the value's neighbours. For `KeyBinding.source` it links to the Key bindings pane. A schema element also shows the block the document fills in by default. The pane's explanations moved into guides.
 

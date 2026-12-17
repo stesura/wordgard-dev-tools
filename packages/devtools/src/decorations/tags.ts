@@ -16,7 +16,7 @@ const PLACES = ["before", "after", "start", "end"];
 const isObject = (value: unknown): value is object => typeof value == "object" && value != null;
 
 const isWidget = (value: unknown): value is wordgardEditor.Widget =>
-  typeof wordgardEditor.Widget == "function" && value instanceof wordgardEditor.Widget;
+  value instanceof wordgardEditor.Widget;
 
 /** The facets, from providers the public factories build on this schema's types. */
 export const tagFacets = (state: GardState): TagFacets => {

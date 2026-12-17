@@ -7,66 +7,57 @@ import { PRECEDENCES, type Precedence } from "../protocol/extensions.ts";
 
 const isObject = (value: unknown): value is object => typeof value == "object" && value != null;
 
-/** A value of a namespace by its path, or undefined: a Wordgard without it isn't an error. */
-export const read = (from: unknown, keys: string[]): unknown =>
-  keys.reduce<unknown>(
-    (value, key) =>
-      isObject(value) || typeof value == "function" ? Reflect.get(value, key) : undefined,
-    from
-  );
-
-const KNOWN: [unknown, string][] = [
-  ...[
-    "editable",
-    "contentAttributes",
-    "editorAttributes",
-    "styleModule",
-    "scrollHandler",
-    "transactionListener",
-    "updateListener",
-    "cspNonce",
-    "coveredMargins",
-    "clipboardOutputFilter",
-    "clipboardOutputHTMLFilter",
-    "clipboardTextSerializer",
-    "clipboardOutputTextFilter",
-    "clipboardInputFilter",
-    "clipboardInputHTMLFilter",
-    "clipboardTextParser",
-    "clipboardInputTextFilter",
-    "pasteHandler",
-    "dropHandler",
-    "exceptionSink",
-    "cursorBlinkRate",
-    "mouseSelectionStyle",
-    "dragMovesSelection",
-    "colorScheme",
-  ].map((name): [unknown, string] => [wordgardEditor, `Wordgard.${name}`]),
-  [wordgardEditor, "Decoration.Point.source"],
-  [wordgardEditor, "Decoration.Range.source"],
-  [wordgardEditor, "KeyBinding.source"],
-  [wordgardEditor, "KeyBinding.useDefaultKeymap"],
-  [wordgardEditor, "Panel.show"],
-  [wordgardEditor, "Tooltip.show"],
-  [wordgardState, "GardState.readOnly"],
-  [wordgardState, "GardState.isAtom"],
-  [wordgardState, "GardState.schemaElement"],
-  [wordgardState, "GardState.textLTR"],
-  [wordgardState, "GardState.textblockLTR"],
-  [wordgardState, "GardState.visualCursorMotion"],
-  [wordgardState, "Transaction.extender"],
-  [wordgardState, "Transaction.appender"],
-  [wordgardCommand, "Menu.source"],
-];
-
 let known: Map<unknown, string> | null = null;
 /** The facets Wordgard exports, by their qualified names: clearer than their debug names. */
-export const knownFacets = () =>
-  (known ??= new Map(
-    KNOWN.map(([from, name]): [unknown, string] => [read(from, name.split(".")), name]).filter(
-      ([facet]) => facet != null
-    )
-  ));
+export const knownFacets = () => {
+  if (known) return known;
+  const { Wordgard, Decoration, KeyBinding, Panel, Tooltip } = wordgardEditor;
+  const { GardState, Transaction } = wordgardState;
+  const { Menu } = wordgardCommand;
+  const entries: [unknown, string][] = [
+    [Wordgard.editable, "Wordgard.editable"],
+    [Wordgard.contentAttributes, "Wordgard.contentAttributes"],
+    [Wordgard.editorAttributes, "Wordgard.editorAttributes"],
+    [Wordgard.styleModule, "Wordgard.styleModule"],
+    [Wordgard.scrollHandler, "Wordgard.scrollHandler"],
+    [Wordgard.transactionListener, "Wordgard.transactionListener"],
+    [Wordgard.updateListener, "Wordgard.updateListener"],
+    [Wordgard.cspNonce, "Wordgard.cspNonce"],
+    [Wordgard.coveredMargins, "Wordgard.coveredMargins"],
+    [Wordgard.clipboardOutputFilter, "Wordgard.clipboardOutputFilter"],
+    [Wordgard.clipboardOutputHTMLFilter, "Wordgard.clipboardOutputHTMLFilter"],
+    [Wordgard.clipboardTextSerializer, "Wordgard.clipboardTextSerializer"],
+    [Wordgard.clipboardOutputTextFilter, "Wordgard.clipboardOutputTextFilter"],
+    [Wordgard.clipboardInputFilter, "Wordgard.clipboardInputFilter"],
+    [Wordgard.clipboardInputHTMLFilter, "Wordgard.clipboardInputHTMLFilter"],
+    [Wordgard.clipboardTextParser, "Wordgard.clipboardTextParser"],
+    [Wordgard.clipboardInputTextFilter, "Wordgard.clipboardInputTextFilter"],
+    [Wordgard.pasteHandler, "Wordgard.pasteHandler"],
+    [Wordgard.dropHandler, "Wordgard.dropHandler"],
+    [Wordgard.exceptionSink, "Wordgard.exceptionSink"],
+    [Wordgard.cursorBlinkRate, "Wordgard.cursorBlinkRate"],
+    [Wordgard.mouseSelectionStyle, "Wordgard.mouseSelectionStyle"],
+    [Wordgard.dragMovesSelection, "Wordgard.dragMovesSelection"],
+    [Wordgard.colorScheme, "Wordgard.colorScheme"],
+    [Decoration.Point.source, "Decoration.Point.source"],
+    [Decoration.Range.source, "Decoration.Range.source"],
+    [KeyBinding.source, "KeyBinding.source"],
+    [KeyBinding.useDefaultKeymap, "KeyBinding.useDefaultKeymap"],
+    [Panel.show, "Panel.show"],
+    [Tooltip.show, "Tooltip.show"],
+    [GardState.readOnly, "GardState.readOnly"],
+    [GardState.parseRule, "GardState.parseRule"],
+    [GardState.isAtom, "GardState.isAtom"],
+    [GardState.schemaElement, "GardState.schemaElement"],
+    [GardState.textLTR, "GardState.textLTR"],
+    [GardState.textblockLTR, "GardState.textblockLTR"],
+    [GardState.visualCursorMotion, "GardState.visualCursorMotion"],
+    [Transaction.extender, "Transaction.extender"],
+    [Transaction.appender, "Transaction.appender"],
+    [Menu.Item.source, "Menu.Item.source"],
+  ];
+  return (known = new Map(entries));
+};
 
 // Unnamed ones are numbered as first seen, page-wide: the same facet or compartment keeps its
 // number across reloads.

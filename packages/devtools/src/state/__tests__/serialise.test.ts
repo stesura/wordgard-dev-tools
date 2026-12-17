@@ -142,12 +142,12 @@ it("resolves positions", async () => {
   await expect(ask({ type: "resolve", id, pos: 1.5 })).rejects.toThrow("whole numbers");
   wg.dispatch({ selection: { anchor: 4, head: 2 } });
   const detail = await ask({ type: "selectionDetail", id });
-  // Wordgard takes a range's marks from the nodes either side: "a" and "d", unmarked.
+  // Wordgard takes a range's marks from the content inside it: "bc", Strong.
   expect(detail).toMatchObject({
     anchor: { pos: 4 },
     head: { pos: 2 },
     ranges: [{ from: 2, to: 4 }],
-    activeMarks: [],
+    activeMarks: [{ name: "Strong" }],
   });
   wg.dispatch({ selection: { anchor: 3 } });
   expect(await ask({ type: "selectionDetail", id })).toMatchObject({

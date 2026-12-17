@@ -42,7 +42,7 @@
     "test": "vitest run"
   },
   "peerDependencies": {
-    "wordgard": "~0.7.0"
+    "wordgard": "~0.8.0"
   },
   "devDependencies": {
     "wordgard": "file:../../../wordgard"

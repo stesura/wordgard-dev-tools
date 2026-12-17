@@ -8,7 +8,6 @@ import * as wordgardState from "wordgard/state";
 const isObject = (value: unknown): value is object => typeof value == "object" && value != null;
 
 const isFacet = (value: unknown): value is GardState.Facet<unknown, unknown> =>
-  typeof wordgardState.GardState?.Facet == "function" &&
   value instanceof wordgardState.GardState.Facet;
 
 /** `prec.high(ext)` and the like: its content and precedence (0 highest, 4 lowest). */
@@ -26,7 +25,6 @@ export const compartmentOf = (ext: unknown) =>
   isObject(ext) &&
   "compartment" in ext &&
   "inner" in ext &&
-  typeof wordgardState.GardState?.Compartment == "function" &&
   ext.compartment instanceof wordgardState.GardState.Compartment
     ? { compartment: ext.compartment, inner: ext.inner }
     : null;
@@ -48,11 +46,9 @@ const facetExtensions = (facet: unknown): unknown =>
   isObject(facet) && "extensions" in facet ? facet.extensions : undefined;
 
 export const isField = (ext: unknown): ext is GardState.Field<unknown> =>
-  typeof wordgardState.GardState?.Field == "function" &&
   ext instanceof wordgardState.GardState.Field;
 
 const isDerived = (ext: unknown): ext is GardState.Field.Derived<unknown> =>
-  typeof wordgardState.GardState?.Field?.Derived == "function" &&
   ext instanceof wordgardState.GardState.Field.Derived;
 
 /** What a field provides (`provide` in its spec): internal in Wordgard's typings. */

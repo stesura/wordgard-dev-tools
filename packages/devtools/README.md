@@ -20,7 +20,7 @@ Then inspect your editors with the DevTools extension, or dock the panel in the 
 [`@stesura/wordgard-dev-tools-panel`](https://www.npmjs.com/package/@stesura/wordgard-dev-tools-panel).
 The plugin adds nothing to production builds.
 
-`wordgard` (`~0.7.0`: 0.7.x) is a peer dependency. Each Wordgard minor release needs a devtools
+`wordgard` (`~0.8.0`: 0.8.x) is a peer dependency. Each Wordgard minor release needs a devtools
 release; until then, npm refuses the install.
 
 Options and details are in the

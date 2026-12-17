@@ -31,7 +31,6 @@ import {
   compartmentNumber,
   derivedNumber,
   facetNumber,
-  read,
   knownFacets,
   ownName,
   precedence,
@@ -104,8 +103,8 @@ const build = (state: GardState, labels: Labels): { root: Shape; facets: FacetOr
   }
   const fields = fieldsOf(state);
   const sources = sourcesOf(state);
-  const pointSource = read(wordgardEditor, ["Decoration", "Point", "source"]);
-  const rangeSource = read(wordgardEditor, ["Decoration", "Range", "source"]);
+  const pointSource = wordgardEditor.Decoration.Point.source;
+  const rangeSource = wordgardEditor.Decoration.Range.source;
   // Wordgard's private tag facets, named by the factories that provide them.
   const tagged = tagFacets(state);
   const facetNames = new Map(knownFacets());
@@ -425,7 +424,7 @@ const guarded = (read: () => unknown): DetailValue => {
  * first node type that fits in it (a `defaultBlock` one first). Not when that's inline.
  */
 const outcomeOf = (state: GardState, facet: GardState.Facet<unknown, unknown> | null) => {
-  if (!facet || facet !== read(wordgardState, ["GardState", "schemaElement"])) return null;
+  if (!facet || facet !== wordgardState.GardState.schemaElement) return null;
   try {
     const tag = state.schema.defaultContentTag(state.doc.type);
     if (tag && !tag.type.isBlock) return null;

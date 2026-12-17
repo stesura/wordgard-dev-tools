@@ -378,7 +378,8 @@ export const schemaInfo = (schema: Schema, extras?: SchemaExtras): SchemaInfo =>
     if (type.inclusive) flags.push("inclusive");
     if (type.spanning) flags.push("spanning");
     if (type.isElement) flags.push("element");
-    if (type.spec.keepOnSplit) flags.push("keepOnSplit");
+    // Wordgard 0.8 keeps marks on split unless the spec says `false` (a function decides per mark).
+    if (type.spec.keepOnSplit !== false) flags.push("keepOnSplit");
     if (type.spec.keepOnTypeChange) flags.push("keepOnTypeChange");
     const targets = schema.nodes
       .filter((node) => schema.markAllowed(type, node))

@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { Menu } from "wordgard/command";
 import { Decoration, Wordgard } from "wordgard/editor";
 import { basicSchema } from "wordgard/schema";
 import { GardState, Transaction } from "wordgard/state";
@@ -67,6 +68,7 @@ it("lists the configuration as Wordgard walks it", async () => {
       new Feature(),
       GardState.readOnly.of(false),
       Decoration.Point.source.of(points),
+      Menu.Group.define().extension,
       // A duplicate: kept at the later, higher precedence.
       twice.of(1),
     ],
@@ -101,6 +103,7 @@ it("lists the configuration as Wordgard walks it", async () => {
   expect(find(root, "Feature")?.children[0]).toMatchObject({ kind: "facet", value: "7" });
   expect(find(root, "GardState.readOnly")).toMatchObject({ facet: "GardState.readOnly" });
   expect(find(root, "Decoration.Point.source")).toMatchObject({ source: 0 });
+  expect(find(root, "Menu.Item.source")).toMatchObject({ facet: "Menu.Item.source" });
 
   // Values in the current state.
   const readOnly = find(root, "GardState.readOnly");

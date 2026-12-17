@@ -145,19 +145,13 @@ export const attachDevtools = (
 ): Wordgard[] => {
   if (failed || !(options.enabled ?? !isProduction())) return [];
   const attached: Wordgard[] = [];
-  const { findFromDOM } = wordgardEditor.Wordgard;
-  // Wordgard 0.7.0 doesn't have it: say so, without turning the devtools off.
-  if (typeof findFromDOM != "function") {
-    console.warn("Wordgard DevTools: attachDevtools needs a Wordgard with Wordgard.findFromDOM.");
-    return [];
-  }
   guard(() => {
     const found = new Set<Wordgard>();
     // `findFromDOM` takes the editor's outer element, a custom element whose tag name varies
     // (`wordgard-editor-n` with several copies): reach it from the content element.
     for (const content of root.querySelectorAll("wg-content")) {
       for (let at = content.parentElement; at; at = at.parentElement) {
-        const wg = findFromDOM(at);
+        const wg = wordgardEditor.Wordgard.findFromDOM(at);
         if (wg) {
           found.add(wg);
           break;

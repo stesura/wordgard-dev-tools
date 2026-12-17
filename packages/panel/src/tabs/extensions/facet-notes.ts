@@ -42,6 +42,8 @@ const NOTES: Record<string, string> = {
   "KeyBinding.source": "For a key, the first binding whose command returns true wins.",
   "Transaction.extender": "Called last to first: the first one sees what the others added.",
   "GardState.isAtom": "Where two set one node type, the first wins.",
+  "GardState.parseRule":
+    "Added after the schema's own rules. Rules are tried by precedence; among equal precedence, the first that matches reads the HTML.",
   "GardState.schemaElement":
     "The schema lists its node and mark types in this order, a `defaultBlock` node first. Among parse rules of equal precedence, the first type whose rule matches reads the HTML; the first node type that fits is what Wordgard fills in.",
 };

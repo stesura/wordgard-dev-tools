@@ -38,16 +38,8 @@ type Binding = { spec: object; fromDefault: boolean };
 
 const bindingsOf = (state: GardState): Binding[] => {
   const { KeyBinding } = wordgardEditor;
-  let own: readonly unknown[];
-  let useDefault: unknown;
-  try {
-    own = state.facet(KeyBinding.source.reader);
-    useDefault = state.facet(KeyBinding.useDefaultKeymap.reader);
-  } catch {
-    // A Wordgard without them.
-    return [];
-  }
-  const defaults: readonly unknown[] = useDefault === false ? [] : (KeyBinding.defaultKeymap ?? []);
+  const own = state.facet(KeyBinding.source.reader);
+  const defaults = state.facet(KeyBinding.useDefaultKeymap.reader) ? KeyBinding.defaultKeymap : [];
   const spec = (binding: unknown) =>
     isObject(binding) && "spec" in binding && isObject(binding.spec) ? binding.spec : null;
   return [

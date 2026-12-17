@@ -18,13 +18,11 @@ export const COMPARE_LIMIT = 20_000;
 /** Changed ranges sent per comparison. */
 const CHANGED_RANGES = 50;
 
-/** The value as a set, or null. Guarded: a Wordgard without `wordgard/set`'s classes has none. */
+/** The value as a set, or null. */
 export const asSet = (value: unknown): TypedSet | null => {
   const { PointSet, RangeSet } = wordgardSet;
-  if (typeof PointSet == "function" && value instanceof PointSet)
-    return { kind: "point", set: value };
-  if (typeof RangeSet == "function" && value instanceof RangeSet)
-    return { kind: "range", set: value };
+  if (value instanceof PointSet) return { kind: "point", set: value };
+  if (value instanceof RangeSet) return { kind: "range", set: value };
   return null;
 };
 
